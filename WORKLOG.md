@@ -1,5 +1,10 @@
 # WORKLOG
 
+## 2026-11-20
+
+- 11/19夜检：默认SSH只读核对raw、processed、v2发布/监测状态、上游日志和squeue。09:40时/raw1/20261119/OBJ为空，CAL有75张bias/平场；processed仅subscan，无L1/L2/L4及候选包。raw/processed挂载可读，日志只有校准图入队、无OBJ入队，v2 l2_watch为no_l2，未生成科学处理队列；近期相邻目录也未见11/19夜新科学图。
+- 计划已于11/19 12:02:02发布404帧，名义17:41:24至次日06:09:14；服务器未收到实拍，不能判断现场是否开拍或未传输。证据outputs/nightly_check_20261119/{server_evidence.json,pipeline_status.txt}；已核对目录/队列/发布时间与最新原图头。文件改动为本日志/PLAN，下一步从观测电脑或传输记录定位11/19科学数据；MPC hold在。
+
 ## 2026-11-19
 
 - 星历周更/独立对话：用户要求覆盖此前月更和本聊天heartbeat。用automation_update原id automation改为cron，绑定smt_asteroid项目（local-a779a9925e04b89fb94429c495528126），每周一北京时间11:10独立新对话；配置回读kind=cron、target=project且不再含target_thread_id。服务器reference_update改ISO周due/凭证，月凭证由completed_at迁移；实际cron仅参考更新行改周一10:20，scheduler等其他行逐字核对保持。11/19成功记录迁2026-W47，enqueue探针返回already_updated_this_week无新下载/作业，下一周11/23。改reference_update/activate及周边界、跨年、迁移/重装cron测试与运行说明/AGENTS/README；本地10、服务器10项通过，py_compile/diff检查通过。下一步按周自动维护，本任务无需再运行科学处理。
