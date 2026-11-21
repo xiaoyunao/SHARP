@@ -1,5 +1,10 @@
 # WORKLOG
 
+## 2026-11-21
+
+- 11/19夜检补记：用户确认因天气未开展科学观测，服务器仅有75张校准图。关闭该夜实拍传输排查。
+- 11/20夜检：使用`ssh -F /dev/null -4 -o ProxyCommand=none -o ProxyJump=none -p 20093`并清除单进程代理环境变量重试。到121.26.32.218:20093的TCP连接超时，路由显示en0；本地无该夜结果。更新WORKLOG和PLAN。连接恢复后核对raw、发布计划、L2/L4、v2队列和候选。
+
 ## 2026-11-20
 
 - 11/19夜检：默认SSH只读核对raw、processed、v2发布/监测状态、上游日志和squeue。09:40时/raw1/20261119/OBJ为空，CAL有75张bias/平场；processed仅subscan，无L1/L2/L4及候选包。raw/processed挂载可读，日志只有校准图入队、无OBJ入队，v2 l2_watch为no_l2，未生成科学处理队列；近期相邻目录也未见11/19夜新科学图。
