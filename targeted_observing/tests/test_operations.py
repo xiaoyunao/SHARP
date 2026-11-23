@@ -71,11 +71,20 @@ class OperationsTests(unittest.TestCase):
             return dict(field_id='MP_0010',filter='r',exposure_s=30,mode='EV',candidate_id=None,
                         ra_deg=80.,dec_deg=20.,overhead_start_unix=t,start_unix=t+10,release_unix=t+58)
         plan=dict(night='20261118',start_local='2026-11-18T17:42:00+08:00',
-                  end_local='2026-11-19T06:08:05+08:00',rows=[row(1794994920),row(1794995020)])
+                  end_local='2026-11-19T06:08:05+08:00',
+                  rows=[row(1794994920),row(1794995020),row(1794995220)])
         text=observing_times_text(plan)
-        self.assertEqual(text.count('开始本段'),2)
-        self.assertEqual(text.count('MP_0010'),2)
+        header=text.split('\n\n',1)[0].splitlines()
+        self.assertIn('观测空档',header[1])
+        for line,start,end in [(header[2],1794994978,1794995020),(header[3],1794995078,1794995220)]:
+            self.assertEqual(line,'#   '+' 至 '.join(datetime.fromtimestamp(t,TZ).isoformat() for t in (start,end)))
+        self.assertEqual(text.count('开始本段'),3)
+        self.assertEqual(text.count('MP_0010'),3)
         self.assertIn('没有 WAIT',text)
+        plan['rows']=[row(1794994920),row(1794994978.5)]
+        continuous=observing_times_text(plan)
+        self.assertEqual(continuous.splitlines()[2],'#   无')
+        self.assertEqual(continuous.count('开始本段'),1)
 
     def test_review_resume_rejects_inputs_changed_since_search(self):
         from targeted_observing import server_pipeline as pipeline

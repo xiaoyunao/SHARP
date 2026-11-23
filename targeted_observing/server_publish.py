@@ -185,12 +185,23 @@ def publish(plan,config,reason):
 
 def observing_times_text(plan):
     """Human-readable instructions; the plain plan remains the controller input."""
+    rows=plan['rows']
+    gaps=[(previous['release_unix'],row['overhead_start_unix'])
+          for previous,row in zip(rows,rows[1:])
+          if row['overhead_start_unix']-previous['release_unix']>1]
     lines=[f"# {plan['night']} 观测时间说明（北京时间 UTC+08:00）",
-           '# 本文件供人工阅读；控制器请导入同日 _plan.txt。',
-           '# 每段按标注时间开始；普通列表没有 WAIT，存在空档时不能提前连续执行。',
-           f"# 列表启动：{plan['start_local']}；预计结束：{plan['end_local']}"]
+           '# 观测空档（北京时间，空档结束时启动下一段）']
+    for start,end in gaps:
+        lines.append(f"#   {local_time(start)} 至 {local_time(end)}")
+    if not gaps:
+        lines.append('#   无')
+    lines.extend([
+        '# 有空档时，每段按标注时间启动对应的分段 TXT。普通列表没有 WAIT。' if gaps
+        else '# 控制器可导入同日 _plan.txt。',
+        f"# 列表启动：{plan['start_local']}；预计结束：{plan['end_local']}",
+    ])
     groups=[]
-    for row in plan['rows']:
+    for row in rows:
         if groups and all(row[k]==groups[-1][-1][k] for k in ('field_id','filter','exposure_s','mode','candidate_id')) \
                 and row['overhead_start_unix']-groups[-1][-1]['release_unix']<=1:
             groups[-1].append(row)
