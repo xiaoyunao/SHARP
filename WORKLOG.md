@@ -1,5 +1,10 @@
 # WORKLOG
 
+## 2026-11-23
+
+- 星历周维护（11:10，北京时间2026-W48）：恢复git status/branch/fetch/log及WORKLOG/PLAN；专用分支领先origin 2提交、未落后，保留原有两份文档改动和outputs。默认SSH及清除代理、绕过SSH配置的IPv4直连均在15秒连接超时，DNS为121.26.32.218、路由en0；未能读取服务器status.json/queue.json或squeue，本周成功状态未知。
+- 本地11/19凭证仅证实2026-W47安装：ASTORB SHA0539346f…70e7、IERS SHA51cb9676…dd6、末MJD61728，不作本周在线校验结果。未提交更新作业、未下载/中转或切换参考文件，无本次临时包待清；未运行scheduler、重算科学夜或解除MPC hold。改动仅WORKLOG/PLAN；验证git diff --check。下一步恢复SSH后先核对W48 completed_week（旧凭证按completed_at迁移）、安装SHA/IERS覆盖及现有Slurm作业，再决定enqueue或官方源失败后的local-relay，活动科学作业结束后才能激活。
+
 ## 2026-11-21
 
 - 11/19夜检补记：用户确认因天气未开展科学观测，服务器仅有75张校准图。关闭该夜实拍传输排查。
