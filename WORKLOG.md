@@ -2,6 +2,10 @@
 
 ## 2026-11-23
 
+- 小行星 watcher 加固于 16:17:30 部署。`server_l2_watch.py`按上游 `OBJ_*.fits` 识别全部科学项目，零 L2 也列出缺帧，未结夜次跨三日窗口持续监测。`server_service.py`记录真实队列状态，保留活跃作业，并判断完成凭证是否对应此次提交。`server_defaults.json`默认缺表持续 30 分钟后记入告警 JSON 和 tick 日志。按用户澄清，工作范围限于小行星侧，未修改测光或补跑 L1/L2。
+- 验证：`py_compile`、本地 29 项、服务器隔离 8 项测试通过。三晚线上输入重放为 405/405、399/399、253/255；16:18 自然 tick 写出 11/22 缺表告警且维持积压，模拟 11/26 仍纳入扫描。11/20、21 保留原 Slurm ID，无重复提交。三文件 SHA 验收、临时 staging 清理完成，MPC hold 在。现场备份和部署凭证 `/pipeline/xiaoyunao/v2/runtime/repair_audit/l2_watch_20261123T161730/`，本地证据 `outputs/nightly_audit_20261123/l2_watch_deployment.json`。
+- 16:18:33 进度：267200、267201 均已完成 known，分别运行 unknown 的 Gaia 掩膜、轨道确认，复核包待生成。11/22 仍缺两份 L2，等外部产物到齐后验收自然入队和复核包。运行说明及 PLAN 同步。
+
 - 小行星触发复查：按用户澄清，267200/267201 是 11/23 15:49:51 由 Codex 人工恢复，不能作为自然触发验收。用修复前后的 `readiness` 对服务器同一批文件只读重放，11/20 仅 `test_0076` 阻塞，11/21 仅 `test_0075/0076` 阻塞，11/22 排除同名测试帧后仍缺两张 MP。现场上游按 `OBJ_*.fits` 收帧，单帧提交后即记入 `file_done`，stdout/stderr 默认丢弃，原 266943/266944 已无 Slurm 记录且未开 accounting。267202/267203 的导入错误只解释此次补跑；已验证 `PYTHONPATH=/home/admin/pipeline` 加生产 Python 可导入原测光模块，未启动测光。证据 `outputs/nightly_audit_20261123/l2_trigger_replay.json`。
 - TJN 历史复查：中午 `daily_run` 先导入实拍 L2，目标选场走 `states` 的 known 检出和合格 r 波段记录。11/20–22 夜库中有 174、178、136 张 TJN L2，后三天中午的列表发布时相应的 known 作业均未开始，前一夜目标级采样进度未反馈选场。known 合并完成可在截止前触发重排，逾截止进入次日排程。更新 PLAN 的触发验收和积压恢复条目，无服务器代码改动或新作业。
 
