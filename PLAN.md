@@ -1,5 +1,10 @@
 # PLAN
 
+## EasyTier 连接约定（2026-11-23）
+
+- 本机 SSH、SCP、SFTP 默认使用 `smtpipeline@100.100.1.93:22`。已验证 SSH、8 MiB 文件双向传输和 SHA-256 一致，ClashX Pro 系统代理同时可用。连接命令及路由排查见 [README](README.md#从本机连接兴隆服务器)。
+- 项目仅有一个本地 Codex 自动化，即周一 11:10 的星历核验与兜底。任务提示词和 `reference_update --local-relay` 仍使用旧公网入口；自动化迁移需同时核对这两个调用点。服务器自身的 SHARP cron 继续独立运行。
+
 ## 星历周维护待核验（2026-11-23）
 
 - 当前目标：核实北京时间2026-W48的ASTORB/IERS更新。11:10公网入口121.26.32.218:20093超时，随后从本机验证 EasyTier SSH 可用：`ssh -o StrictHostKeyChecking=yes -o 'HostKeyAlias=[www.xinglong-naoc.cn]:20093' -p 22 smtpipeline@100.100.1.93`。服务器status/queue/Slurm及安装SHA、IERS当前覆盖待查，本地已有11/19（W47）成功凭证。

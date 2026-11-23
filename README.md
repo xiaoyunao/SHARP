@@ -20,6 +20,21 @@
   - `heliolincrr` 使用 `heliolinc` 环境
     - 当前为 `/home/smtpipeline/Softwares/miniconda3/envs/heliolinc/bin/python`
 
+## 从本机连接兴隆服务器
+
+加入兴隆 EasyTier 网络后，SHARP 使用 `smtpipeline` 连接 `smtdata` 的虚拟地址 `100.100.1.93`，SSH 端口为 `22`。下列命令通过本机已保存的兴隆服务器主机密钥验证身份。
+
+```bash
+ssh -o StrictHostKeyChecking=yes -o 'HostKeyAlias=[www.xinglong-naoc.cn]:20093' \
+  -p 22 smtpipeline@100.100.1.93
+sftp -o StrictHostKeyChecking=yes -o 'HostKeyAlias=[www.xinglong-naoc.cn]:20093' \
+  -P 22 smtpipeline@100.100.1.93
+```
+
+SCP 使用同样的校验选项和 `-P 22`，远端路径写作 `smtpipeline@100.100.1.93:/服务器路径`。本机已验证 8 MiB 文件的 SCP 双向传输，原件、服务器副本和下载件的 SHA-256 一致。
+
+已验证 ClashX Pro 系统代理和 EasyTier SSH 可同时使用。若切换到 Clash 增强模式后 SSH 失败，用 `route -n get 100.100.1.93` 检查目标是否仍走 EasyTier 接口。若被 Clash 的 TUN 接管，在客户端支持时将 `100.100.1.0/24` 加入其 TUN 路由排除列表。参见 [Mihomo TUN 路由说明](https://wiki.metacubex.one/en/config/inbound/tun/#route-exclude-address)。
+
 ## 四类观测共用天区
 
 小行星巡天、TJN（木星特洛伊）监测和超新星监测的后续计划共用

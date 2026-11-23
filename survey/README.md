@@ -43,8 +43,10 @@ IERS 使用 Astropy 自动缓存刷新，保留 30 天预测新鲜度限制。�
 ```bash
 # 本机执行；日期按实际观测夜修改
 curl --fail --location https://maia.usno.navy.mil/ser7/finals2000A.all -o /tmp/finals2000A.all
-scp -P 20093 /tmp/finals2000A.all smtpipeline@www.xinglong-naoc.cn:/pipeline/xiaoyunao/survey/runtime/finals2000A.all
-ssh -p 20093 smtpipeline@www.xinglong-naoc.cn '/home/smtpipeline/Softwares/miniconda3/bin/python /pipeline/xiaoyunao/survey/import_iers.py /pipeline/xiaoyunao/survey/runtime/finals2000A.all --date 2026-10-27'
+scp -o StrictHostKeyChecking=yes -o 'HostKeyAlias=[www.xinglong-naoc.cn]:20093' \
+  -P 22 /tmp/finals2000A.all smtpipeline@100.100.1.93:/pipeline/xiaoyunao/survey/runtime/finals2000A.all
+ssh -o StrictHostKeyChecking=yes -o 'HostKeyAlias=[www.xinglong-naoc.cn]:20093' \
+  -p 22 smtpipeline@100.100.1.93 '/home/smtpipeline/Softwares/miniconda3/bin/python /pipeline/xiaoyunao/survey/import_iers.py /pipeline/xiaoyunao/survey/runtime/finals2000A.all --date 2026-10-27'
 ```
 
 添加 `--dry-run` 可仅检查、不更新缓存。旧表及导入凭据保存在
@@ -126,7 +128,8 @@ PYTHONPATH=/pipeline/xiaoyunao \
 
 ```bash
 mkdir -p outputs/slew_calibration
-ssh -p 20093 smtpipeline@www.xinglong-naoc.cn \
+ssh -o StrictHostKeyChecking=yes -o 'HostKeyAlias=[www.xinglong-naoc.cn]:20093' \
+  -p 22 smtpipeline@100.100.1.93 \
   '/home/smtpipeline/Softwares/miniconda3/bin/python - 20261021' \
   < survey/extract_slew_headers.py > outputs/slew_calibration/headers_20261021.json
 python survey/analyze_slew.py outputs/slew_calibration/headers_20261021.json \

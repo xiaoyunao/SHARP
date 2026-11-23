@@ -4,6 +4,12 @@
 
 本文件只约束当前项目目录 `/Users/yunaoxiao/Desktop/smt_asteroid`。
 
+## 默认服务器连接（2026-11-23）
+
+- 本项目从本机连接兴隆 `smtdata` 时，SSH、SCP 和 SFTP 默认走 EasyTier 虚拟地址 `100.100.1.93:22`，账号 `smtpipeline`。此约定覆盖全局默认的公网 SSH 入口。
+- 登录命令为 `ssh -o StrictHostKeyChecking=yes -o 'HostKeyAlias=[www.xinglong-naoc.cn]:20093' -p 22 smtpipeline@100.100.1.93`。`HostKeyAlias` 只用于查找本机已保存的服务器主机密钥。SCP 和 SFTP 使用同样的校验选项及 `-P 22`。
+- EasyTier 连通性排查先用 `route -n get 100.100.1.93` 确认目标走 EasyTier 接口。本机的 Clash 系统代理可同时开启。连接和文件传输示例见 [README](README.md#从本机连接兴隆服务器)。
+
 ## Source of truth
 
 - 本仓库只保留服务器对齐版本，不再维护 `*_local` / `*_server` 双目录。
