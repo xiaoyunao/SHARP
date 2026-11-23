@@ -158,10 +158,15 @@ def update(config, bundle=None, force=False):
             raise
 
 
-def relay(config, remote='smtpipeline@www.xinglong-naoc.cn', port=20093):
+def relay(config, remote='smtpipeline@100.100.1.93', port=22):
     """Download on the local computer and let the server validate/activate."""
     import shlex
-    ssh=['ssh','-p',str(port),remote]
+    options = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15',
+               '-o', 'StrictHostKeyChecking=yes', '-o', 'ServerAliveInterval=30',
+               '-o', 'ServerAliveCountMax=3']
+    if remote == 'smtpipeline@100.100.1.93' and port == 22:
+        options += ['-o', 'HostKeyAlias=[www.xinglong-naoc.cn]:20093']
+    ssh = ['ssh', *options, '-p', str(port), remote]
     py=config['python'];base=config['base']
     check='from targeted_observing.reference_update import due;from targeted_observing.server_common import load_config;print(int(due(load_config())))'
     output=subprocess.check_output(ssh+['cd '+shlex.quote(base)+' && '+shlex.join([py,'-c',check])],text=True)
@@ -175,7 +180,7 @@ def relay(config, remote='smtpipeline@www.xinglong-naoc.cn', port=20093):
         remote_dir=subprocess.check_output(ssh+[shlex.join([py,'-c',create])],text=True).strip()
         try:
             for file in folder.iterdir():
-                subprocess.run(['scp','-P',str(port),str(file),remote+':'+remote_dir+'/'],check=True)
+                subprocess.run(['scp', *options, '-P', str(port), str(file), remote+':'+remote_dir+'/'],check=True)
             command=[py,'-u','-m','targeted_observing.reference_update','--bundle',remote_dir]
             subprocess.run(ssh+['cd '+shlex.quote(base)+' && '+shlex.join(command)],check=True)
         finally:

@@ -3,7 +3,8 @@
 ## EasyTier 连接约定（2026-11-23）
 
 - 本机 SSH、SCP、SFTP 默认使用 `smtpipeline@100.100.1.93:22`。已验证 SSH、8 MiB 文件双向传输和 SHA-256 一致，ClashX Pro 系统代理同时可用。连接命令及路由排查见 [README](README.md#从本机连接兴隆服务器)。
-- 项目仅有一个本地 Codex 自动化，即周一 11:10 的星历核验与兜底。任务提示词和 `reference_update --local-relay` 仍使用旧公网入口；自动化迁移需同时核对这两个调用点。服务器自身的 SHARP cron 继续独立运行。
+- 周一 11:10 星历兜底提示词及 `reference_update --local-relay` 已迁移到 EasyTier。服务器自身的 SHARP cron 独立运行。
+- 11/20–21 作业 267200/267201 已运行。11/22 尚缺两张 MP 的 L2，267202/267203 因 Python 模块路径失败，详见 WORKLOG，由用户在此项目继续修复。
 
 ## 星历周维护待核验（2026-11-23）
 

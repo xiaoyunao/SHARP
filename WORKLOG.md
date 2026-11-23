@@ -2,6 +2,10 @@
 
 ## 2026-11-23
 
+- Asteroid_site 恢复接入：本地星历 Codex 任务已通过 automation_update 改为读取 EasyTier 项目连接约定，周一 11:10 保留。reference_update.py 的本地兜底同时切到 EasyTier SSH/SCP，使用原主机密钥严格校验。本地 L2 监测与参考数据 11 项测试、py_compile 通过。
+- 交接：现场上游测光仅消费 OBJ_*.fits，11/20–22 的 test_*.fits 没有 L2 属于预期。server_l2_watch.py 已部署窄范围排除，11/20 405/405 和 11/21 399/399 经 readiness 校验后进入 267200/267201，已在跑 known。11/22 科学图 255 张、L2 253 张，缺 OBJ_MP_1127_r_0078 和 OBJ_MP_1261_r_0077。两条补跑 267202/267203 在导入 smtpipeline 时退出。日志位于 /home/admin/pipeline/smtpipeline/log/repair_20261122_OBJ_MP_1127_r_0078_267202.log 和 repair_20261122_OBJ_MP_1261_r_0077_267203.log。用户接管后续 pipeline 修复，避免重复提交。此次只部署 server_l2_watch.py，原图和调度 cron 未修改。
+- W48 参考表任务 267198 已失败，两个 IERS 源均因服务器 DNS 解析失败。W47 已安装文件仍通过 SHA 验证。当前工作未启动参考文件重装。
+
 - EasyTier 连接约定与任务核查：更新 AGENTS、README、survey README、v2 运维说明及 PLAN。通过 `scp` 双向传输 8 MiB 并核对三端 SHA-256，`sftp` 批处理可列出文件，临时文件已清。`route`/`ifconfig` 确认 SSH 使用 EasyTier `utun13`，同时 `curl` 经 ClashX Pro 系统代理端口访问 Google 返回 204。核对本机自动化配置、`launchctl`、服务器 `crontab -l` 和 `squeue`。本地 SHARP 仅星历周任务；Asteroid_site 另有常驻 relay。星历提示词、`--local-relay` 及网站 relay 仍写死旧公网入口。此次记录连接约定，未修改这些配置或程序。
 - EasyTier SSH 核查：本机 `route -n get 100.100.1.93` 指向 `utun13`，`nc` 验证 TCP 22 可达、20093 拒绝连接。用旧公网入口的已知主机密钥严格校验，`ssh -o BatchMode=yes` 以 `smtpipeline` 登录成功，确认主机为 `smtdata` 且 `/pipeline/xiaoyunao` 存在。更新 WORKLOG/PLAN。公网故障与 W48 星历状态待各自核查，后续服务器检查可走此入口。
 - 星历周维护（11:10，北京时间2026-W48）：恢复git status/branch/fetch/log及WORKLOG/PLAN；专用分支领先origin 2提交、未落后，保留原有两份文档改动和outputs。默认SSH及清除代理、绕过SSH配置的IPv4直连均在15秒连接超时，DNS为121.26.32.218、路由en0；未能读取服务器status.json/queue.json或squeue，本周成功状态未知。

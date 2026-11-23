@@ -37,6 +37,7 @@ class L2WatchTests(unittest.TestCase):
             self.assertTrue(readiness('20261118',c,now)['ready'])
             missing=raw.with_name('OBJ_OtherProgram_i_0002.fits');missing.write_bytes(b'raw')
             (raw.parent/'OBJ_start.fits').write_bytes(b'non-science')
+            (raw.parent/'test_0075.fits').write_bytes(b'non-science')
             value=readiness('20261118',c,now)
             self.assertEqual(value['missing_l2'],[missing.name])
             self.assertFalse(value['ready'])

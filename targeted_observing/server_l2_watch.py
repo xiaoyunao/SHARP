@@ -15,7 +15,8 @@ def science_stem(path):
     else:
         return None
     lower = name.lower()
-    if lower == 'obj_start' or lower.startswith('obj_start_'):
+    # The acquisition pipeline ingests OBJ_*.fits and leaves test exposures unprocessed.
+    if lower == 'obj_start' or lower.startswith(('obj_start_', 'test_')):
         return None
     if any(token in lower for token in ('focus', 'bias', 'dark', 'flat', 'calib')):
         return None
