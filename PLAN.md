@@ -1,9 +1,9 @@
 # PLAN
 
-## 星历周维护待恢复连接（2026-11-23）
+## 星历周维护待核验（2026-11-23）
 
-- 当前目标：核实北京时间2026-W48的ASTORB/IERS更新；11:10默认及显式IPv4直连121.26.32.218:20093均连接超时，服务器status/queue/Slurm及安装SHA、IERS当前覆盖均未知。本地仅有11/19（W47）成功凭证，不能据此判本周成功或失败。
-- 连接恢复后先查reference_updates/status.json、queue.json和squeue：本周完成则只验安装SHA/IERS；已有更新作业则跟进实际结果；尚未完成且无活动更新才enqueue，服务器官方源失败才local-relay。验收为W48成功凭证与实际安装字节一致、IERS覆盖未来40日且预测新鲜、科学作业结束后原子激活、一份previous及临时包清理完成。
+- 当前目标：核实北京时间2026-W48的ASTORB/IERS更新。11:10公网入口121.26.32.218:20093超时，随后从本机验证 EasyTier SSH 可用：`ssh -o StrictHostKeyChecking=yes -o 'HostKeyAlias=[www.xinglong-naoc.cn]:20093' -p 22 smtpipeline@100.100.1.93`。服务器status/queue/Slurm及安装SHA、IERS当前覆盖待查，本地已有11/19（W47）成功凭证。
+- 通过 EasyTier 先查reference_updates/status.json、queue.json和squeue：本周完成则只验安装SHA/IERS；已有更新作业则跟进实际结果；尚未完成且无活动更新才enqueue，服务器官方源失败才local-relay。验收为W48成功凭证与实际安装字节一致、IERS覆盖未来40日且预测新鲜、科学作业结束后原子激活、一份previous及临时包清理完成。
 - 本次未下载或提交作业，无新临时文件；12点scheduler、科学夜处理、MPC hold保持既定状态。本地其他未提交工作保留。
 
 ## 11/20 夜检（2026-11-21）
