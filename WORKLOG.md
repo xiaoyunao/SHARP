@@ -2,6 +2,9 @@
 
 ## 2026-11-23
 
+- 16:37:52 小行星触发改为用户指定的两阶段规则。分钟tick只回看3夜，列表结束+5分钟开始记录科学raw，连续5分钟无变化后只等末帧L2，末帧出表或次日北京时间09:00即使用可用L2提交一次。无列表用09:00开始检查。撤掉缺表告警、跨窗追踪及Slurm轮询和自动重提，历史读取异常时中午列表继续用已提交的历史。改 watcher、server_service、默认配置、回归和运行说明。生产测光沿用原入口。
+- 本地35项、服务器隔离14项、py_compile和三晚现场目录回放通过。16:38自然tick记录11/22的255张科学raw，16:43:02按09:00截止规则自动提交267204，末帧为`OBJ_MP_2025_r_0333.fits`，实有同名L2。16:44复核已用253份通过校验的L2开始known，20/21的原提交编号保持。源码SHA通过、临时目录已清，旧告警随部署备份归档到`/pipeline/xiaoyunao/v2/runtime/repair_audit/nightly_cutoff_20261123T163752/`，本地证据`outputs/nightly_audit_20261123/nightly_cutoff_deployment.json`。
+
 - 小行星 watcher 加固于 16:17:30 部署。`server_l2_watch.py`按上游 `OBJ_*.fits` 识别全部科学项目，零 L2 也列出缺帧，未结夜次跨三日窗口持续监测。`server_service.py`记录真实队列状态，保留活跃作业，并判断完成凭证是否对应此次提交。`server_defaults.json`默认缺表持续 30 分钟后记入告警 JSON 和 tick 日志。按用户澄清，工作范围限于小行星侧，未修改测光或补跑 L1/L2。
 - 验证：`py_compile`、本地 29 项、服务器隔离 8 项测试通过。三晚线上输入重放为 405/405、399/399、253/255；16:18 自然 tick 写出 11/22 缺表告警且维持积压，模拟 11/26 仍纳入扫描。11/20、21 保留原 Slurm ID，无重复提交。三文件 SHA 验收、临时 staging 清理完成，MPC hold 在。现场备份和部署凭证 `/pipeline/xiaoyunao/v2/runtime/repair_audit/l2_watch_20261123T161730/`，本地证据 `outputs/nightly_audit_20261123/l2_watch_deployment.json`。
 - 16:18:33 进度：267200、267201 均已完成 known，分别运行 unknown 的 Gaia 掩膜、轨道确认，复核包待生成。11/22 仍缺两份 L2，等外部产物到齐后验收自然入队和复核包。运行说明及 PLAN 同步。

@@ -1,7 +1,6 @@
 """Noon scheduling, durable follow-up events and independent L2 processing ticks."""
 import argparse
 from datetime import datetime, timedelta
-import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -46,58 +45,32 @@ def plan(night,config,reason,finalize=False):
 
 
 def enqueue_processing(night,config):
-    from .server_l2_watch import readiness, record_watch
+    from .server_l2_watch import readiness
 
-    with lock(runtime(config)/'locks'/f'enqueue_{night}.lock'):
+    directory=runtime(config)
+    receipt=directory/'processing_queue'/f'{night}.json'
+    with lock(directory/'locks'/f'enqueue_{night}.lock'):
+        if receipt.exists():
+            return json.loads(receipt.read_text())
+        if (directory/'processing'/f'{night}.json').exists():
+            return dict(night=night,status='already_started')
+
         now=datetime.now(TZ)
         ready=readiness(night,config,now)
+        if ready['status']!='waiting_for_observing_end':
+            write_json(directory/'l2_watch'/f'{night}.json',dict(**ready,checked_at=now.isoformat(timespec='seconds')))
         if not ready['ready']:
-            record_watch(config,ready,now)
             return ready
-        try:
-            result=_enqueue_processing(night,config,now)
-        except Exception:
-            record_watch(config,ready,now,'enqueue_error')
-            raise
-        record_watch(config,ready,now,result['status'])
+
+        logs=directory/'logs'
+        logs.mkdir(parents=True,exist_ok=True)
+        command=['sbatch','--parsable','--job-name','sharp_v2_'+night,'--cpus-per-task',str(config['workers']),
+                 '--mem','32G','--output',str(logs/(night+'_process_%j.log')),
+                 str(Path(config['base'])/'targeted_observing/server_process_job.sh'),night]
+        job=subprocess.check_output(command,text=True).strip().split(';')[0]
+        result=dict(status='queued',night=night,job_id=job,queued_at=utc_now(),trigger=ready['trigger'])
+        write_json(receipt,result)
         return result
-
-
-def _enqueue_processing(night,config,now):
-    l2=Path(config['processed_root'])/night/'L2'
-    if not l2.is_dir():return dict(status='no_l2',night=night)
-    files=[p for p in l2.iterdir() if p.is_file() and p.name.endswith(('.fits','.fits.gz'))]
-    if not files:return dict(status='no_science_files',night=night)
-    qpath=runtime(config)/'processing_queue'/f'{night}.json'
-    previous=json.loads(qpath.read_text()) if qpath.exists() else {}
-    signature=hashlib.sha256(str([(p.name,p.stat().st_size,p.stat().st_mtime_ns,p.stat().st_ctime_ns) for p in sorted(files)]).encode()).hexdigest()
-    process_path=runtime(config)/'processing'/f'{night}.json'
-    process_state=json.loads(process_path.read_text()) if process_path.exists() else {}
-    if previous.get('signature')==signature:
-        queued_at=datetime.fromisoformat(previous['queued_at']).timestamp()
-        status=process_state.get('status')
-        terminal_at=process_state.get('completed_at') or process_state.get('updated_at')
-        if (status in ('complete','no_valid_science_inputs') and terminal_at
-                and datetime.fromisoformat(terminal_at).timestamp()>=queued_at):
-            return {**previous,'status':status}
-        age=now.timestamp()-queued_at
-        if age<900:return previous
-    name='sharp_v2_'+night
-    active=subprocess.check_output(['squeue','-h','-u','smtpipeline','-n',name,'-o','%A'],text=True).strip()
-    if active:return dict(status='already_running',job=active,night=night)
-    if previous.get('signature')==signature and previous.get('attempts',1)>=3:
-        return {**previous,'status':'needs_attention_after_three_attempts'}
-    logs=runtime(config)/'logs';logs.mkdir(parents=True,exist_ok=True)
-    command=['sbatch','--parsable','--job-name',name,'--cpus-per-task',str(config['workers']),
-             '--mem','32G','--output',str(logs/(night+'_process_%j.log')),
-             str(Path(config['base'])/'targeted_observing/server_process_job.sh'),night]
-    if previous.get('signature')==signature and process_state.get('search_complete') and process_state.get('known_complete'):
-        command.append('--resume-review')
-    job=subprocess.check_output(command,text=True).strip().split(';')[0]
-    result=dict(status='queued',night=night,job_id=job,signature=signature,
-                queued_at=datetime.now(TZ).isoformat(timespec='seconds'),
-                attempts=previous.get('attempts',0)+1 if previous.get('signature')==signature else 1)
-    write_json(qpath,result);return result
 
 
 def discover_events(night,config):
@@ -137,7 +110,11 @@ def discover_events(night,config):
 def daily_run(config,night=None):
     now=datetime.now(TZ);night=night or now.strftime('%Y%m%d')
     from .server_history import ingest
-    ingest(config)
+    try:
+        ingest(config)
+    except (OSError, EOFError, ValueError):
+        # The noon plan can still use the last committed history.
+        traceback.print_exc()
     result=plan(night,config,'noon')
     # A noon generation includes every pre-noon candidate in one complete snapshot.
     for event in discover_events(night,config):
@@ -160,12 +137,10 @@ def tick(config):
     try:
         with lock(runtime(config)/'locks/tick.lock',blocking=False):
             now=datetime.now(TZ);night=now.strftime('%Y%m%d')
-            from .server_l2_watch import nights_to_watch, night_finished
+            from .server_l2_watch import recent_nights
             # Processing is independent of noon scheduling and its failures.
-            for finished in nights_to_watch(config,now):
+            for finished in recent_nights(config,now):
                 try:
-                    if not night_finished(finished,config,now):
-                        continue
                     enqueue_processing(finished,config)
                 except Exception as exc:
                     write_json(runtime(config)/'l2_watch_errors'/f'{finished}.json',

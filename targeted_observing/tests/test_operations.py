@@ -53,17 +53,18 @@ class OperationsTests(unittest.TestCase):
             self.assertNotIn('20261117',json.loads(state.read_text()))
             self.assertEqual(iter_matched_files(root),[])
 
-    def test_night_tick_does_not_even_enter_l2_poll_before_plan_end(self):
+    def test_night_tick_does_not_poll_raw_before_plan_end_plus_five_minutes(self):
         class NightClock(datetime):
             @classmethod
-            def now(cls,tz=None):return datetime(2026,11,19,1,tzinfo=TZ)
+            def now(cls,tz=None):return datetime(2026,11,19,6,10,tzinfo=TZ)
         with tempfile.TemporaryDirectory() as folder:
             c=self.config(folder);revision=Path(folder)/'revision'
             write_json(revision/'plan.json',dict(end_local='2026-11-19T06:08:05+08:00'))
             write_json(runtime(c)/'published/20261118.json',dict(revision=str(revision)))
-            with patch.object(service,'datetime',NightClock),patch.object(service,'enqueue_processing') as enqueue:
+            with patch.object(service,'datetime',NightClock),patch.object(service.subprocess,'check_output') as submit:
                 service.tick(c)
-            enqueue.assert_not_called()
+            submit.assert_not_called()
+            self.assertFalse((runtime(c)/'l2_watch/20261118.json').exists())
 
     def test_human_time_file_preserves_a_required_gap(self):
         def row(t):

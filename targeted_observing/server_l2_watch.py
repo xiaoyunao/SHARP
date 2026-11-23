@@ -1,9 +1,12 @@
-"""Readiness of a completed observing night's raw images and L2 catalogs."""
-from datetime import datetime, timedelta
+"""Release the nightly asteroid chain after raw arrivals stop."""
+from datetime import datetime, time, timedelta, timezone
+import hashlib
 import json
 from pathlib import Path
 
 from .server_common import TZ, runtime
+
+RAW_QUIET = timedelta(minutes=5)
 
 
 def science_stem(path):
@@ -23,137 +26,86 @@ def science_stem(path):
     return name.removesuffix('_cat')
 
 
-def night_finished(night, config, now):
+def watch_start(night, config, deadline):
     published = runtime(config)/'published'/f'{night}.json'
-    if published.exists():
-        metadata = json.loads(published.read_text())
-        plan = json.loads((Path(metadata['revision'])/'plan.json').read_text())
-        return now >= datetime.fromisoformat(plan['end_local']).astimezone(TZ)
-    # No v2 plan: wait for morning civil twilight, rather than treating a
-    # quiet gap between exposures during the night as completion.
-    morning = datetime.strptime(night, '%Y%m%d').date()+timedelta(days=1)
-    if now.date() != morning:
-        return now.date() > morning
-    import astropy.units as u
-    from astropy.coordinates import AltAz, get_sun
-    from astropy.time import Time
-    from .geometry import setup_iers, site
-    from .server_common import BASE
-    defaults = json.loads((BASE/'defaults.json').read_text())
-    setup_iers(BASE/'cache'/config['iers_file'])
-    frame = AltAz(obstime=Time(now), location=site(defaults), pressure=0*u.hPa)
-    return bool(get_sun(Time(now)).transform_to(frame).alt.deg >= -6)
+    if not published.exists():
+        return deadline
+    metadata = json.loads(published.read_text())
+    plan = json.loads((Path(metadata['revision'])/'plan.json').read_text())
+    return datetime.fromisoformat(plan['end_local']).astimezone(TZ)+RAW_QUIET
+
+
+def latest_exposure(images):
+    from astropy.io import fits
+
+    def order(image):
+        path, stat = image
+        try:
+            header = fits.getheader(path)
+            stamp = datetime.fromisoformat(header.get('EXPEND') or header.get('EXPSTA'))
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=timezone.utc)
+            return stamp.timestamp(), path.name
+        except (OSError, EOFError, TypeError, ValueError):
+            return stat.st_mtime, path.name
+
+    return max(images, key=order)[0].name
 
 
 def readiness(night, config, now=None):
+    """Evaluate a poll using the prior persisted raw snapshot, without writing state."""
     from .server_quality import exclusion
-    invalid = exclusion(config['processed_root'], night)
-    if invalid:
-        return dict(night=night, ready=False, status='excluded_invalid_night', reason=invalid['reason'])
+
     now = now or datetime.now(TZ)
     result = dict(night=night, ready=False)
-    if not night_finished(night, config, now):
+    processed = Path(config['processed_root'])/night
+    invalid = exclusion(config['processed_root'], night)
+    if invalid:
+        return {**result, 'status': 'excluded_invalid_night', 'reason': invalid['reason']}
+    morning = datetime.strptime(night, '%Y%m%d').date()+timedelta(days=1)
+    deadline = datetime.combine(morning, time(9), TZ)
+    opens = watch_start(night, config, deadline)
+    result.update(watch_from_local=opens.isoformat(), l2_deadline_local=deadline.isoformat())
+    if now < opens:
         return {**result, 'status': 'waiting_for_observing_end'}
-    l2 = Path(config['processed_root'])/night/'L2'
+
+    # Follow the acquisition pipeline's OBJ/OBJ_*.fits inventory for all programs.
     raw = Path(config.get('raw_root', '/raw1'))/night/'OBJ'
-    catalogs = [p for p in l2.iterdir() if p.is_file() and science_stem(p)] if l2.is_dir() else []
-    # Match main_smt_daily.py's OBJ/OBJ_*.fits input inventory, then exclude
-    # start, focus and calibration frames from the asteroid readiness check.
-    images = [p for p in sorted(raw.glob('OBJ_*.fits')) if p.is_file() and science_stem(p)]
-    by_stem = {}
-    for p in catalogs:
-        by_stem.setdefault(science_stem(p), []).append(p)
-    missing, stale = [], []
-    for p in images:
-        matches = by_stem.get(science_stem(p), [])
-        if not matches:
-            missing.append(p.name)
-        elif max(q.stat().st_ctime_ns for q in matches) < p.stat().st_ctime_ns:
-            stale.append(p.name)
-    result.update(raw_files=len(images), l2_files=len(catalogs), missing_l2=missing, stale_l2=stale)
-    if images or catalogs:
-        stats = [p.stat() for p in images+catalogs]
-        latest = max(max(st.st_mtime, st.st_ctime) for st in stats)
-        result['last_change_local'] = datetime.fromtimestamp(latest, TZ).isoformat()
-    if not catalogs:
-        return {**result, 'status': 'no_l2'}
+    images = [(p, p.stat()) for p in sorted(raw.glob('OBJ_*.fits')) if science_stem(p) and p.is_file()]
+    result['raw_files'] = len(images)
     if not images:
         return {**result, 'status': 'waiting_for_raw_inventory'}
-    if missing or stale:
-        return {**result, 'status': 'waiting_for_l2_completion'}
-    if now.timestamp()-latest < config.get('l2_stable_s', 120):
-        return {**result, 'status': 'waiting_for_stable_input'}
-    return {**result, 'ready': True, 'status': 'ready'}
+
+    inventory = [(p.name, st.st_size, st.st_mtime_ns, st.st_ctime_ns) for p, st in images]
+    signature = hashlib.sha256(repr(inventory).encode()).hexdigest()
+    state = runtime(config)/'l2_watch'/f'{night}.json'
+    previous = json.loads(state.read_text()) if state.exists() else {}
+    same = previous.get('raw_signature') == signature and previous.get('watch_from_local') == result['watch_from_local']
+    quiet_since = datetime.fromisoformat(previous['raw_quiet_since']) if same else now
+    result.update(raw_signature=signature, raw_quiet_since=quiet_since.isoformat())
+    if now-quiet_since < RAW_QUIET:
+        return {**result, 'status': 'waiting_for_raw_quiet'}
+
+    last = previous.get('last_raw') if same else None
+    last = last or latest_exposure(images)
+    result['last_raw'] = last
+    stem = science_stem(Path(last))
+    if now >= deadline:
+        return {**result, 'ready': True, 'status': 'ready', 'trigger': 'morning_deadline'}
+    raw_stat = next(st for p, st in images if p.name == last)
+    for suffix in ('_cat.fits.gz', '_cat.fits'):
+        catalog = processed/'L2'/(stem+suffix)
+        try:
+            stat = catalog.stat()
+        except FileNotFoundError:
+            continue
+        if stat.st_size and stat.st_ctime_ns >= raw_stat.st_ctime_ns and catalog.is_file():
+            return {**result, 'last_l2': catalog.name, 'ready': True, 'status': 'ready',
+                    'trigger': 'last_exposure_l2'}
+    return {**result, 'status': 'waiting_for_last_l2'}
 
 
 def recent_nights(config, now):
     start = config.get('l2_watch_start', '20261118')
     return [night for days in range(1, config.get('l2_watch_lookback_days', 3)+1)
             if (night := (now-timedelta(days=days)).strftime('%Y%m%d')) >= start]
-
-
-def nights_to_watch(config, now):
-    nights = set(recent_nights(config, now))
-    today = now.strftime('%Y%m%d')
-    start = config.get('l2_watch_start', '20261118')
-    for path in (runtime(config)/'l2_watch').glob('*.json'):
-        night = path.stem
-        if len(night) != 8 or not night.isdigit() or not start <= night < today or night in nights:
-            continue
-        try:
-            state = json.loads(path.read_text())
-        except (FileNotFoundError, json.JSONDecodeError):
-            nights.add(night)
-            continue
-        # Older watcher records lack pending and can omit counts for no_l2.
-        pending = state.get('pending', bool(state.get('raw_files')) or
-                            state.get('status') in ('no_l2', 'waiting_for_raw_inventory'))
-        if pending:
-            nights.add(night)
-    return sorted(nights, reverse=True)
-
-
-def record_watch(config, value, now, processing_status=None):
-    from .server_common import write_json
-
-    night = value['night']
-    directory = runtime(config)
-    state_path = directory/'l2_watch'/f'{night}.json'
-    try:
-        prior = json.loads(state_path.read_text())
-    except (FileNotFoundError, json.JSONDecodeError):
-        prior = {}
-    has_inputs = bool(value.get('raw_files')) or value['status'] == 'waiting_for_raw_inventory'
-    if value['status'] == 'no_l2' and not has_inputs:
-        has_inputs = prior.get('pending', bool(prior.get('raw_files')))
-        if has_inputs and prior.get('last_change_local'):
-            value = {**value, 'last_change_local': prior['last_change_local']}
-    pending = has_inputs and processing_status != 'complete'
-    checked_at = now.isoformat(timespec='seconds')
-    waiting = pending and not value['ready'] and value['status'] != 'waiting_for_stable_input'
-    wait_since = prior.get('l2_wait_since') if waiting else None
-    if waiting and not wait_since:
-        # Seed a pre-upgrade wait from the last file change in the old status.
-        wait_since = prior.get('last_change_local') if 'pending' not in prior else None
-        wait_since = wait_since or checked_at
-    write_json(state_path,
-               dict(**value, processing_status=processing_status, pending=pending, checked_at=checked_at,
-                    l2_wait_since=wait_since))
-
-    reason = None
-    if processing_status in ('needs_attention_after_three_attempts', 'no_valid_science_inputs', 'enqueue_error'):
-        reason = processing_status
-    elif wait_since:
-        if (now-datetime.fromisoformat(wait_since)).total_seconds() >= config.get('l2_alert_after_s', 1800):
-            reason = value['status']
-
-    alert_path = directory/'l2_watch_alerts'/f'{night}.json'
-    previous = json.loads(alert_path.read_text()) if alert_path.exists() else {}
-    if reason:
-        alert = dict(night=night, reason=reason, raw_files=value['raw_files'], l2_files=value['l2_files'],
-                     missing_l2=value['missing_l2'], stale_l2=value['stale_l2'], active=True)
-        if any(previous.get(key) != item for key, item in alert.items()):
-            write_json(alert_path, dict(**alert, raised_at=checked_at))
-            print('SHARP L2 watch alert '+json.dumps(alert), flush=True)
-    elif previous.get('active'):
-        write_json(alert_path, {**previous, 'active': False, 'resolved_at': checked_at})
