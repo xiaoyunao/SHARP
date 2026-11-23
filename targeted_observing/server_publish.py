@@ -186,20 +186,19 @@ def publish(plan,config,reason):
 def observing_times_text(plan):
     """Human-readable instructions; the plain plan remains the controller input."""
     rows=plan['rows']
-    gaps=[(previous['release_unix'],row['overhead_start_unix'])
+    gaps=[(previous,row)
           for previous,row in zip(rows,rows[1:])
           if row['overhead_start_unix']-previous['release_unix']>1]
     lines=[f"# {plan['night']} 观测时间说明（北京时间 UTC+08:00）",
-           '# 观测空档（北京时间，空档结束时启动下一段）']
-    for start,end in gaps:
-        lines.append(f"#   {local_time(start)} 至 {local_time(end)}")
+           '# 控制器一次导入同日 _plan.txt 整夜总表。',
+           '# 观测空档（北京时间，起点为预计时刻）']
+    for previous,next_row in gaps:
+        lines.append(f"#   {local_time(previous['release_unix'])} 至 {local_time(next_row['overhead_start_unix'])}")
+        lines.append(f"#     拍完上一段最后一条 {previous['field_id']} 的全部曝光后手动停止。")
+        lines.append(f"#     到空档结束时，从总表下一条 {next_row['field_id']} 手动继续。")
     if not gaps:
         lines.append('#   无')
-    lines.extend([
-        '# 有空档时，每段按标注时间启动对应的分段 TXT。普通列表没有 WAIT。' if gaps
-        else '# 控制器可导入同日 _plan.txt。',
-        f"# 列表启动：{plan['start_local']}；预计结束：{plan['end_local']}",
-    ])
+    lines.append(f"# 列表启动：{plan['start_local']}；预计结束：{plan['end_local']}")
     groups=[]
     for row in rows:
         if groups and all(row[k]==groups[-1][-1][k] for k in ('field_id','filter','exposure_s','mode','candidate_id')) \
