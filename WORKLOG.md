@@ -2,6 +2,8 @@
 
 ## 2026-11-24
 
+- 11:55 NGC869 L1转存完成。`/Volumes/Foundation/NGC869_20261123_L1.tar`与兴隆归档的24,918,312,960字节及SHA-256一致。本地tar回读90个独立成员，r/g/i各30，无残留部分文件。两端正式归档可用。
+
 - 11:53部署用户确认的带时刻格式。人读TXT统一北京时间，无时区后缀，开头列首尾、空档及 -10°/-12°/-18° 晨昏时刻，逐条仅注明时段和曝光开始。`offline_twilight.py`复用同一台址/历表的太阳高度求根；`server_publish.py`发布时生成。11/23两处对外说明及本地副本与确认样稿逐字节一致。`py_compile`、本地27项、服务器隔离回归、11/24太阳时刻模拟及256个受保护文件SHA/mtime核对通过。备份`/pipeline/xiaoyunao/v2/runtime/repair_audit/plan_timing_format_20261124T115309/`，临时服务器目录已清。
 
 - NGC869 L1转存：按文件名选取11/23夜90份`*.fits.gz`（r/g/i各30），通过EasyTier在兴隆生成`/pipeline/xiaoyunao/NGC869_20261123_L1.tar`，逐项核验文件名和长度；归档24,918,312,960字节，SHA-256 `ee1aefadba2d0ce8837a40b2124bec64f7fc80d63c0ffb88ded5eb40809245b9`。本机实际挂载`/Volumes/Foundation`，SFTP断点传输进行中；本地工作进程在链路中断后接续并在SHA一致时改为正式文件名。未修改测光产物。
