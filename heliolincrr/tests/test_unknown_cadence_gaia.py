@@ -24,7 +24,18 @@ class UnknownCadenceTests(unittest.TestCase):
     def test_mp_preserves_adjacent_pairs_in_a_mixed_group(self):
         names = ['OBJ_MP_f', 'OBJ_MP_g', 'OBJ_YSO_f', 'OBJ_MP_h', 'OBJ_YSO_g']
         epochs = [61300 + m / 1440 for m in [0, 1, 2, 3, 20]]
-        self.assertEqual(exposure_pairs(names, epochs, 10), [(0, 1), (2, 4)])
+        self.assertEqual(exposure_pairs(names, epochs, 10, 60), [(0, 1), (2, 4)])
+
+    def test_non_mp_includes_sixty_minutes_and_restarts_after_a_long_gap(self):
+        names = ['OBJ_TJNL5_0001_r_0001_cat.fits'] * 9
+        epochs = [61300 + m / 1440 for m in [0, 10, 11, 71, 132, 140, 143, 204, 215]]
+        self.assertEqual(exposure_pairs(names, epochs, 10, 60), [(0, 2), (2, 3), (4, 6), (7, 8)])
+        self.assertEqual(exposure_pairs(names, epochs, 10), [(0, 2), (2, 3), (3, 4), (4, 6), (6, 7), (7, 8)])
+
+    def test_mp_keeps_long_adjacent_pair(self):
+        names = ['OBJ_MP_f', 'OBJ_MP_g']
+        self.assertEqual(exposure_pairs(names, [61300, 61300 + 180/1440], 10, 60), [(0, 1)])
+
 
 class GaiaCandidateTests(unittest.TestCase):
     def test_tile_matching_uses_proper_motion_and_keeps_all_close_ids(self):

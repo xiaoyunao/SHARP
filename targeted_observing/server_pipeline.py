@@ -136,6 +136,7 @@ def _process(night,config):
                 if not (base/'data/MPC_SUBMISSION_HOLD').exists():
                     run(['bash',base/'known_asteroid/slurm_merge_submit.sh',night,'true'],config)
             unknown=base/'heliolincrr';py=config['unknown_python'];workers=config['workers']
+            non_mp_max_gap_args = ['--non-mp-max-gap-minutes', '60'] if night >= '20261124' else []
             # All arguments and paths are explicit; there is no 15-night stage,
             # old followup state, unknown submit export or watcher invocation.
             commands=[
@@ -146,7 +147,7 @@ def _process(night,config):
                 [py,unknown/'make_tracklet_linreproj.py',night,'--root',base/'data/heliolincrr',
                  '--input-subdir','mask_gaia','--outdir',work/'tracklets_linreproj',
                  '--science-manifest',manifest_path,'--mag-max','0','--vmin','5','--vmax','750',
-                 '--non-mp-min-gap-minutes','10',
+                 '--non-mp-min-gap-minutes','10',*non_mp_max_gap_args,
                  '--dmag-max','1','--r-static','2','--min-repeat','2','--erode-pix','30',
                  '--fallback-margin','.1','--nproc',workers,'--edge-pix','500',
                  '--skip-common-area','--max-tracklets-per-group','100000'],

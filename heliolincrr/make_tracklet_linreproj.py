@@ -546,7 +546,7 @@ def filter_tracklets_near_mask_edge(
 # Main
 # ============================================================
 
-def exposure_pairs(filenames, mid_mjds, non_mp_min_gap_minutes):
+def exposure_pairs(filenames, mid_mjds, non_mp_min_gap_minutes, non_mp_max_gap_minutes=None):
     if not non_mp_min_gap_minutes:
         return [(i, i + 1) for i in range(len(filenames) - 1)]
 
@@ -554,14 +554,18 @@ def exposure_pairs(filenames, mid_mjds, non_mp_min_gap_minutes):
     pairs = [(i, i + 1) for i in range(len(filenames) - 1) if is_mp[i] and is_mp[i + 1]]
     last = None
     deadline = -math.inf
+    latest = math.inf
     for i, mp in enumerate(is_mp):
         if mp or mid_mjds[i] <= deadline:
             continue
-        if last is not None:
+        if last is not None and mid_mjds[i] <= latest:
             pairs.append((last, i))
+        # Start at this exposure even when the preceding segment ended.
         last = i
         # The strict cutoff also excludes a timestamp one float ULP above it.
         deadline = math.nextafter(mid_mjds[i] + non_mp_min_gap_minutes / 1440, math.inf)
+        if non_mp_max_gap_minutes is not None:
+            latest = math.nextafter(mid_mjds[i] + non_mp_max_gap_minutes / 1440, math.inf)
     return sorted(pairs)
 
 
@@ -652,7 +656,7 @@ def process_one_group(payload):
         # --- build two-point tracklets from eligible exposure pairs ---
         all_trk = []
         n_candidate_tracklets = 0
-        pairs = exposure_pairs(fns, mid_mjds, ad["non_mp_min_gap_minutes"])
+        pairs = exposure_pairs(fns, mid_mjds, ad["non_mp_min_gap_minutes"], ad["non_mp_max_gap_minutes"])
         log(f"[group {gi:03d}] eligible exposure pairs={len(pairs)}")
         for i, j in pairs:
             t = pair_two_exposures(
@@ -771,6 +775,8 @@ def main():
     ap.add_argument("--dmag-max", type=float, default=1.0)
     ap.add_argument("--non-mp-min-gap-minutes", type=float, default=0.0,
                     help="select successive non-MP frames beyond this gap within each pointing group")
+    ap.add_argument("--non-mp-max-gap-minutes", type=float,
+                    help="start a new non-MP sequence beyond this gap within each pointing group")
 
     ap.add_argument("--r-static", type=float, default=2.0, help="arcsec")
     ap.add_argument("--min-repeat", type=int, default=2)
@@ -799,6 +805,11 @@ def main():
     args = ap.parse_args()
     if not math.isfinite(args.non_mp_min_gap_minutes) or args.non_mp_min_gap_minutes < 0:
         ap.error("--non-mp-min-gap-minutes must be finite and nonnegative")
+    if args.non_mp_max_gap_minutes is not None and (
+        not math.isfinite(args.non_mp_max_gap_minutes)
+        or not 0 < args.non_mp_min_gap_minutes < args.non_mp_max_gap_minutes
+    ):
+        ap.error("--non-mp-max-gap-minutes requires a positive minimum gap and must be finite and larger")
 
     l2 = os.path.join(args.root, args.night, args.input_subdir)
     from targeted_observing.science_manifest import load
@@ -825,6 +836,7 @@ def main():
         vmax=float(args.vmax),
         dmag_max=float(args.dmag_max),
         non_mp_min_gap_minutes=args.non_mp_min_gap_minutes,
+        non_mp_max_gap_minutes=args.non_mp_max_gap_minutes,
         r_static=float(args.r_static),
         min_repeat=int(args.min_repeat),
         erode_pix=int(args.erode_pix),
@@ -852,7 +864,8 @@ def main():
         f.write(f"night={args.night} nproc={args.nproc} n_groups={len(tasks)}\n")
         f.write(f"outdir={outdir}\n")
         f.write(f"params: vmin={args.vmin} vmax={args.vmax} "
-                f"non_mp_min_gap_minutes={args.non_mp_min_gap_minutes} r_static={args.r_static} "
+                f"non_mp_min_gap_minutes={args.non_mp_min_gap_minutes} "
+                f"non_mp_max_gap_minutes={args.non_mp_max_gap_minutes} r_static={args.r_static} "
                 f"min_repeat={args.min_repeat} erode_pix={args.erode_pix} "
                 f"edge_pix={args.edge_pix} fallback_margin={args.fallback_margin} "
                 f"hdu={args.hdu} skip_common_area={args.skip_common_area} "

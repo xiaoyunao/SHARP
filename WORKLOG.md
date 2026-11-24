@@ -2,6 +2,8 @@
 
 ## 2026-11-24
 
+- 21:58:23 经 EasyTier 部署非 MP 配对的 60 分钟上限。更新 `make_tracklet_linreproj.py` 和 `server_pipeline.py`，适用 20261124 及以后观测夜，超时自当前曝光重新起段。58 项本地测试、11/23 隔离真实 L2 命令行回放 74 条初选、两份生产源码 SHA、11/23–25 实际入口参数及五夜既有形态报告均通过。17,906 份历史 GIF、复核归档和未知产物的路径、inode、大小及 mtime 集合前后核验一致。未重跑历史夜，11/24 尚在等观测结束，MPC hold 已回读。备份 `/pipeline/xiaoyunao/v2/runtime/repair_audit/unknown_gap_cap60_20261124T215823/`。证据 `outputs/unknown_gap_cap60_cutover_20261124/deployment_receipt.txt`。后续随 11/24 夜自然处理核对输出。
+
 - 非 MP 最长配对间隔方案。经 EasyTier 用 11/18、20–23 的原星表分别隔离重放 20、60 分钟上限，超时从后续曝光重新选帧，跑到轨道拟合后的未知初选。当前 970 条（TJN 755），20 分钟为 218（TJN 8），60 分钟为 552（TJN 337）；60 分钟净减 418 条均来自 TJN，单夜最多 181 条初选。五夜 MP 配对数量一致，实测非 MP 任意相邻配对均满足各自间隔，且无密集组超限。边界断点烟测、Python 编译及回放计数通过，两处服务器隔离目录已清。证据 `outputs/unknown_gap_cap_20261124/comparison.json`，生产参数按此前设定。建议先评估 60 分钟方案的复核表现。
 
 - 未知关联 21:41:02 上线。修改 `make_tracklet_linreproj.py`、`unknown_morphology.py`、`gaia_candidate_gate.py`、`server_pipeline.py`。速度下限从 3 提到 5″/小时，MP 保持相邻帧，非 MP 每个指向组只走一条逐次超过 10 分钟的选帧序列。在形态与 PSF 读取前，至少两帧距同一 Gaia 源 ≤3″ 的候选拒绝。新报告记录 Gaia 身份及使用的分片签名。
