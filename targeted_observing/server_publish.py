@@ -127,7 +127,7 @@ def publish(plan,config,reason):
             raise ValueError('Static controller timeline differs by more than 10 seconds')
     write_json(revision/'START_TIMES.json',dict(segments=starts,requires_timed_segments=len(segments)>1,
         note='The controller TXT contains no WAIT. Start each segment at its stated time; do not append a new revision to an executing old plan.'))
-    timed=observing_times_text(plan)
+    timed=observing_times_text(plan,observing_solar_crossings(plan,config))
     atomic_write(revision/(night+'_plan_with_times.txt'),timed)
     pending=plan['rows'][plan.get('protected_prefix_frames',0):]
     if plan.get('execution_update_required'):
@@ -183,22 +183,38 @@ def publish(plan,config,reason):
     return metadata
 
 
-def observing_times_text(plan):
+def observing_solar_crossings(plan,config):
+    from .geometry import setup_iers
+    from .offline_twilight import make_sky, solar_altitude_crossings
+
+    setup_iers(BASE/'cache'/config['iers_file'])
+    day=datetime.strptime(plan['night'],'%Y%m%d').date().isoformat()
+    return solar_altitude_crossings(make_sky(),day,(-10,-12,-18))
+
+
+def observing_times_text(plan,solar_crossings):
     """Human-readable instructions; the plain plan remains the controller input."""
+    def clock(value):
+        return local_time(value).removesuffix('+08:00')
+
     rows=plan['rows']
     gaps=[(previous,row)
           for previous,row in zip(rows,rows[1:])
           if row['overhead_start_unix']-previous['release_unix']>1]
-    lines=[f"# {plan['night']} 观测时间说明（北京时间 UTC+08:00）",
-           '# 控制器一次导入同日 _plan.txt 整夜总表。',
-           '# 观测空档（北京时间，起点为预计时刻）']
+    start=plan['start_local'].removesuffix('+08:00')
+    end=plan['end_local'].removesuffix('+08:00')
+    lines=[f"# {plan['night']} 观测时间说明（均为北京时间）",'',
+           f'# 列表启动：{start}；预计结束：{end}', '# 观测空档']
     for previous,next_row in gaps:
-        lines.append(f"#   {local_time(previous['release_unix'])} 至 {local_time(next_row['overhead_start_unix'])}")
-        lines.append(f"#     拍完上一段最后一条 {previous['field_id']} 的全部曝光后手动停止。")
-        lines.append(f"#     到空档结束时，从总表下一条 {next_row['field_id']} 手动继续。")
+        lines.append(f"#   {clock(previous['release_unix'])} 至 {clock(next_row['overhead_start_unix'])}")
+        lines.append(f"#   拍完上一段最后一条 {previous['field_id']} 的曝光后手动停止。")
+        lines.append(f"#   到空档结束时，从总表下一条 {next_row['field_id']} 手动继续。")
     if not gaps:
         lines.append('#   无')
-    lines.append(f"# 列表启动：{plan['start_local']}；预计结束：{plan['end_local']}")
+    limit,twilight,dark=([clock(t) for t in solar_crossings[level]] for level in (-10,-12,-18))
+    lines.extend(['',f'# 观测边界（太阳高度 -10°） {limit[0]} 至 {limit[1]}',
+                  f'# Twilight（太阳高度 -12°） 黄昏 {twilight[0]}，清晨 {twilight[1]}',
+                  f'# 天文黑夜（太阳高度 -18°） {dark[0]} 至 {dark[1]}',''])
     groups=[]
     for row in rows:
         if groups and all(row[k]==groups[-1][-1][k] for k in ('field_id','filter','exposure_s','mode','candidate_id')) \
@@ -210,9 +226,10 @@ def observing_times_text(plan):
     for group in groups:
         first,last=group[0],group[-1]
         if previous is None or first['overhead_start_unix']-previous>1:
-            lines.append(f"\n# 开始本段：{local_time(first['overhead_start_unix'])}")
-        lines.append(f"# {local_time(first['overhead_start_unix'])} 至 {local_time(last['release_unix'])}；"
-                     f"首曝 {local_time(first['start_unix'])}；{first['mode']}；{len(group)} 帧")
+            prefix='\n' if previous is not None else ''
+            lines.append(f"{prefix}# 开始本段：{clock(first['overhead_start_unix'])}")
+        lines.append(f"# {clock(first['overhead_start_unix'])} 至 {clock(last['release_unix'])}；"
+                     f"曝光开始 {clock(first['start_unix'])}")
         lines.append(command(first,first['filter'],len(group),first['exposure_s']).rstrip())
         previous=last['release_unix']
     return '\n'.join(lines)+'\n'

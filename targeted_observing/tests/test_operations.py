@@ -73,19 +73,27 @@ class OperationsTests(unittest.TestCase):
         plan=dict(night='20261118',start_local='2026-11-18T17:42:00+08:00',
                   end_local='2026-11-19T06:08:05+08:00',
                   rows=[row(1794994920),row(1794995020),row(1794995220)])
-        text=observing_times_text(plan)
-        header=text.split('\n\n',1)[0].splitlines()
-        self.assertIn('一次导入',header[1])
-        self.assertIn('起点为预计时刻',header[2])
-        for at,start,end in [(3,1794994978,1794995020),(6,1794995078,1794995220)]:
-            self.assertEqual(header[at],'#   '+' 至 '.join(datetime.fromtimestamp(t,TZ).isoformat() for t in (start,end)))
-            self.assertIn('全部曝光后手动停止',header[at+1])
+        crossings={-10:(1794994920,1795039685),-12:(1794995580,1795039025),-18:(1794997500,1795037085)}
+        text=observing_times_text(plan,crossings)
+        header=text.split('# 开始本段',1)[0].splitlines()
+        self.assertIn('均为北京时间',header[0])
+        self.assertIn('列表启动',header[2])
+        self.assertEqual(header[3],'# 观测空档')
+        for at,start,end in [(4,1794994978,1794995020),(7,1794995078,1794995220)]:
+            self.assertEqual(header[at],'#   '+' 至 '.join(
+                datetime.fromtimestamp(t,TZ).replace(tzinfo=None).isoformat() for t in (start,end)))
+            self.assertIn('的曝光后手动停止',header[at+1])
             self.assertIn('总表下一条 MP_0010 手动继续',header[at+2])
+        for level in crossings:
+            self.assertIn(f'太阳高度 {level}°',text)
+        self.assertIn('曝光开始',text)
+        for obsolete in ('+08:00','首曝','；EV','1 帧'):
+            self.assertNotIn(obsolete,text)
         self.assertEqual(text.count('开始本段'),3)
         self.assertEqual(sum(line.startswith('MP_0010\t') for line in text.splitlines()),3)
         plan['rows']=[row(1794994920),row(1794994978.5)]
-        continuous=observing_times_text(plan)
-        self.assertEqual(continuous.splitlines()[3],'#   无')
+        continuous=observing_times_text(plan,crossings)
+        self.assertEqual(continuous.splitlines()[4],'#   无')
         self.assertEqual(continuous.count('开始本段'),1)
 
     def test_review_resume_rejects_inputs_changed_since_search(self):

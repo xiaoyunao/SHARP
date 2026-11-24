@@ -59,12 +59,12 @@ def make_sky():
     return Sky(json.loads((BASE/'defaults.json').read_text()))
 
 
-def night_windows(sky, day, c):
+def solar_altitude_crossings(sky, day, levels):
     noon = datetime.fromisoformat(day).replace(hour=12, tzinfo=ZoneInfo('Asia/Shanghai')).timestamp()
     grid = noon + np.arange(0, 86401, 300)
     _, sun, _, _ = sky.environment(grid)
     roots = {}
-    for level in (c['sun_start_deg'], c['dark_sun_deg']):
+    for level in levels:
         ix = np.flatnonzero((sun.alt.deg[:-1]-level)*(sun.alt.deg[1:]-level)<0)
         def equation(t):
             tt = Time(t, format='unix')
@@ -73,10 +73,15 @@ def night_windows(sky, day, c):
         values = [brentq(equation, grid[i], grid[i+1], xtol=.001) for i in ix]
         if len(values)!=2:
             raise ValueError('No ordinary pair of solar crossings')
-        roots[str(level)] = values
-    ev, am = roots[str(c['sun_start_deg'])]
+        roots[level] = values
+    return roots
+
+
+def night_windows(sky, day, c):
+    roots = solar_altitude_crossings(sky, day, (c['sun_start_deg'], c['dark_sun_deg']))
+    ev, am = roots[c['sun_start_deg']]
     return {'EV':[ev,ev+c['window_s']], 'AM':[am-c['window_s'],am],
-            'dark_crossings':roots[str(c['dark_sun_deg'])]}
+            'dark_crossings':roots[c['dark_sun_deg']]}
 
 
 def slew(a, b):

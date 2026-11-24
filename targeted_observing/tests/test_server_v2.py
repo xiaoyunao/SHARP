@@ -142,7 +142,9 @@ class V2Contracts(unittest.TestCase):
             c=self.config(folder);public=Path(c['base'])/'script/current_plan.txt'
             public.parent.mkdir(parents=True);public.write_text('original final list')
             value=dict(night='20261118',start_local='2026-11-18T17:42:00+08:00',end_local='2026-11-19T06:08:00+08:00',rows=[])
-            with patch.object(publisher,'plots',return_value={}),patch.object(publisher,'datetime',FinishedTooLate):
+            crossings={level:(1794994920,1795039685) for level in (-10,-12,-18)}
+            with patch.object(publisher,'plots',return_value={}),patch.object(publisher,'datetime',FinishedTooLate),\
+                 patch.object(publisher,'observing_solar_crossings',return_value=crossings):
                 with self.assertRaisesRegex(ValueError,'rendering'):publisher.publish(value,c,'late_render_test')
             self.assertEqual(public.read_text(),'original final list')
             self.assertFalse((runtime(c)/'published/20261118.json').exists())
