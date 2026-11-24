@@ -145,7 +145,8 @@ def _process(night,config):
                  '--mag-psf-max','21','--require-flag0','--max-residual-rows','3000','--nproc',workers],
                 [py,unknown/'make_tracklet_linreproj.py',night,'--root',base/'data/heliolincrr',
                  '--input-subdir','mask_gaia','--outdir',work/'tracklets_linreproj',
-                 '--science-manifest',manifest_path,'--mag-max','0','--vmin','3','--vmax','750',
+                 '--science-manifest',manifest_path,'--mag-max','0','--vmin','5','--vmax','750',
+                 '--non-mp-min-gap-minutes','10',
                  '--dmag-max','1','--r-static','2','--min-repeat','2','--erode-pix','30',
                  '--fallback-margin','.1','--nproc',workers,'--edge-pix','500',
                  '--skip-common-area','--max-tracklets-per-group','100000'],
@@ -170,7 +171,7 @@ def _process(night,config):
                      '--summary-json',work/'analysis'/f'{night}_single_night_summary.json',
                      '--history',base/'data/heliolincrr/trksub_history.jsonl'],config,cwd=unknown)
             run([py,unknown/'unknown_morphology.py',night,'--processed-root',config['processed_root'],
-                 '--workers',min(workers,4)],config,cwd=unknown)
+                 '--gaia-dir','/pipeline/ref/healpix','--workers',min(workers,4)],config,cwd=unknown)
             limited=run([py,unknown/'check_unknown_review_count.py',night,'--processed-root',config['processed_root'],
                          '--maximum',config['max_unknown_review']],config,cwd=unknown,acceptable=(20,))==20
             if not limited:

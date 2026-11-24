@@ -2,6 +2,8 @@
 """Candidate-level morphology + empirical-PSF gate, with immutable raw catalogs.
 
 Candidates must pass catalog morphology first, then empirical PSF confirmation.
+When enabled, detections near the same Gaia source on two frames are rejected
+before catalog or PSF fitting.
 An abnormal catalog majority is rejected without image fitting. Missing evidence
 that can change either decision is quarantined, never treated as a pass.
 """
@@ -27,6 +29,9 @@ from scipy.ndimage import map_coordinates, shift
 from scipy.optimize import least_squares
 from scipy.spatial import cKDTree
 
+from heliolincrr import gaia_candidate_gate
+
+PRE_GAIA_ENGINE_SHA256 = "2ef22fb5bcee6b765d840d215494d817351a0ad1959b438abcfdc7ae04f1c773"
 POLICY = {
     'version': 'serial-morphology-psf-20261011', 'min_observations': 3,
     'psf_candidate_selection': 'catalog_normal', 'acceptance': 'both_stages_normal',
@@ -324,11 +329,29 @@ def run_frames(function, tasks, workers):
     return output
 
 
+def gaia_policy(directory):
+    if directory is None:
+        return None
+    return {
+        'directory': str(Path(directory).resolve()),
+        'radius_arcsec': gaia_candidate_gate.RADIUS_ARCSEC,
+        'min_frames': gaia_candidate_gate.MIN_FRAMES,
+        'engine_sha256': digest(Path(gaia_candidate_gate.__file__).read_bytes()),
+        'propagation_sha256': digest(Path(__file__).with_name('mask_gaia.py').read_bytes()),
+    }
+
+
 def read_current_report(night: str, processed_root: Path) -> dict:
     paths = paths_for(night, processed_root)
     report = json.loads(paths['report'].read_text())
-    if report['policy'] != POLICY or report['engine_sha256'] != digest(Path(__file__).read_bytes()):
+    gaia = report.get('gaia')
+    engines = {digest(Path(__file__).read_bytes())}
+    if gaia is None:
+        engines.add(PRE_GAIA_ENGINE_SHA256)
+    if report['policy'] != POLICY or report['engine_sha256'] not in engines:
         raise ValueError('Morphology policy/engine changed; rerun screening')
+    if gaia is not None and gaia != gaia_policy(gaia['directory']):
+        raise ValueError('Gaia candidate policy/engine changed; rerun screening')
     if report['night'] != night or report['raw_sha256'] != digest(paths['raw'].read_bytes()):
         raise ValueError('Morphology report does not match current raw catalog')
     for kind in ('passed', 'quarantine'):
@@ -358,23 +381,26 @@ def approved_rows(night: str, processed_root: Path, rows: list[dict], strict=Fal
     return passed, report
 
 
-def screen_night(night: str, processed_root=Path('/processed1'), workers=4, force=False) -> dict:
+def screen_night(night: str, processed_root=Path('/processed1'), workers=4, force=False, gaia_dir=None) -> dict:
     processed_root = Path(processed_root)
     paths = paths_for(night, processed_root)
+    gaia = gaia_policy(gaia_dir)
     if not paths['raw'].exists():
         raise FileNotFoundError(paths['raw'])
     with Path(str(paths['report']) + '.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if not force:
             try:
-                return read_current_report(night, processed_root)
+                report = read_current_report(night, processed_root)
+                if report.get('gaia') == gaia:
+                    return report
             except (OSError, ValueError, KeyError, TypeError):
                 pass
         raw_bytes = paths['raw'].read_bytes()
         rows = json.loads(raw_bytes)
         if not isinstance(rows, list):
             raise ValueError('Unknown catalog must be a list')
-        candidates, frame_ids = [], defaultdict(set)
+        candidates, detections = [], {}
         identities = set()
         for row in rows:
             identity = str(row['linkage_id'])
@@ -385,14 +411,38 @@ def screen_night(night: str, processed_root=Path('/processed1'), workers=4, forc
                       'row_sha256': row_hash(row), 'status': 'review', 'observations': []}
             try:
                 keys = detection_keys(row)
+                if gaia is not None:
+                    coordinates = [list(map(float, split_values(row.get(k))))
+                                   for k in ('ras_deg', 'decs_deg', 'mjds')]
+                    if (any(len(v) != len(keys) for v in coordinates)
+                            or not np.isfinite(coordinates).all()
+                            or np.any(np.abs(coordinates[1]) > 90)):
+                        raise ValueError('Invalid coordinates for Gaia candidate check')
+                    detections.update(zip(keys, zip(*coordinates)))
                 record['observations'] = [{'image_name': n, 'objID': oid} for n, oid in keys]
-                for name, oid in keys:
-                    frame_ids[name].add(oid)
             except (ValueError, TypeError) as exc:
                 record['reason'] = str(exc)
             candidates.append(record)
+        matches, gaia_inputs = gaia_candidate_gate.match_detections(detections, gaia_dir, signature) if gaia else ({}, [])
+        frame_ids = defaultdict(set)
+        for record in candidates:
+            if gaia is not None:
+                counts = Counter()
+                for o in record['observations']:
+                    ids = matches[(o['image_name'], o['objID'])]
+                    o['gaia_source_ids'] = sorted(ids)
+                    counts.update(ids)
+                repeated = sorted(source for source, count in counts.items()
+                                  if count >= gaia_candidate_gate.MIN_FRAMES)
+                if repeated:
+                    record.update(status='reject', reason='same_gaia_source_in_multiple_frames',
+                                  gaia_repeated_source_ids=repeated, catalog_vote='not_attempted',
+                                  psf_vote='not_attempted', catalog_bad_count=0, psf_bad_count=0)
+                    continue
+            for o in record['observations']:
+                frame_ids[o['image_name']].add(o['objID'])
         tasks = [(str(processed_root), night, name, sorted(ids)) for name, ids in sorted(frame_ids.items())]
-        measurements, inputs = {}, {}
+        measurements, inputs = {}, {s['path']: s for s in gaia_inputs}
         for frame in run_frames(catalog_frame, tasks, workers):
             for oid, result in frame['observations'].items():
                 measurements[(frame['image_name'], int(oid))] = result
@@ -400,6 +450,8 @@ def screen_night(night: str, processed_root=Path('/processed1'), workers=4, forc
                 inputs[s['path']] = s
         psf_ids = defaultdict(set)
         for record in candidates:
+            if record['status'] == 'reject':
+                continue
             for observation in record['observations']:
                 observation.update(measurements[(observation['image_name'], observation['objID'])])
             state = majority([o['catalog_bad'] for o in record['observations']])
@@ -417,6 +469,8 @@ def screen_night(night: str, processed_root=Path('/processed1'), workers=4, forc
                     raise RuntimeError('L2 changed between catalog and PSF stages')
                 inputs[s['path']] = s
         for record in candidates:
+            if record['status'] == 'reject':
+                continue
             if record['catalog_vote'] == 'normal':
                 for o in record['observations']:
                     o.update(psf.get((o['image_name'], o['objID']), {}))
@@ -445,6 +499,7 @@ def screen_night(night: str, processed_root=Path('/processed1'), workers=4, forc
         counts = Counter(record['status'] for record in candidates)
         report = {'night': night, 'created_utc': datetime.now(timezone.utc).isoformat(),
                   'policy': POLICY, 'engine_sha256': digest(Path(__file__).read_bytes()),
+                  'gaia': gaia,
                   'raw_catalog': str(paths['raw']), 'raw_sha256': digest(raw_bytes),
                   'inputs': sorted(inputs.values(), key=lambda s: s['path']),
                   'counts': {k: counts[k] for k in ('pass', 'reject', 'review')},
@@ -461,11 +516,12 @@ def main():
     ap.add_argument('night')
     ap.add_argument('--processed-root', type=Path, default=Path('/processed1'))
     ap.add_argument('--workers', type=int, default=4)
+    ap.add_argument('--gaia-dir', type=Path, help='reject candidates repeatedly near the same Gaia star')
     ap.add_argument('--force', action='store_true')
     args = ap.parse_args()
     if not 1 <= args.workers <= 16:
         ap.error('--workers must be between 1 and 16')
-    report = screen_night(args.night, args.processed_root, args.workers, args.force)
+    report = screen_night(args.night, args.processed_root, args.workers, args.force, args.gaia_dir)
     print(json.dumps({k: report[k] for k in ('night', 'n_candidates', 'counts', 'n_psf_frames')}), flush=True)
 
 

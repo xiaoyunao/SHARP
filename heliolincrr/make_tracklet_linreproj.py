@@ -4,6 +4,7 @@
 import os
 import glob
 import argparse
+import math
 import numpy as np
 import warnings
 from pathlib import Path
@@ -545,6 +546,25 @@ def filter_tracklets_near_mask_edge(
 # Main
 # ============================================================
 
+def exposure_pairs(filenames, mid_mjds, non_mp_min_gap_minutes):
+    if not non_mp_min_gap_minutes:
+        return [(i, i + 1) for i in range(len(filenames) - 1)]
+
+    is_mp = [Path(fn).name.startswith("OBJ_MP_") for fn in filenames]
+    pairs = [(i, i + 1) for i in range(len(filenames) - 1) if is_mp[i] and is_mp[i + 1]]
+    last = None
+    deadline = -math.inf
+    for i, mp in enumerate(is_mp):
+        if mp or mid_mjds[i] <= deadline:
+            continue
+        if last is not None:
+            pairs.append((last, i))
+        last = i
+        # The strict cutoff also excludes a timestamp one float ULP above it.
+        deadline = math.nextafter(mid_mjds[i] + non_mp_min_gap_minutes / 1440, math.inf)
+    return sorted(pairs)
+
+
 def process_one_group(payload):
     """
     Top-level worker for ProcessPoolExecutor (must be picklable).
@@ -629,23 +649,25 @@ def process_one_group(payload):
             return {"gi": gi, "status": "skip_after_static", "ntrk": 0,
                     "used_fallback": used_fallback, "log": "\n".join(log_lines)}
 
-        # --- pair consecutive exposures into 2-point tracklets ---
+        # --- build two-point tracklets from eligible exposure pairs ---
         all_trk = []
         n_candidate_tracklets = 0
-        for i in range(len(tabs) - 1):
+        pairs = exposure_pairs(fns, mid_mjds, ad["non_mp_min_gap_minutes"])
+        log(f"[group {gi:03d}] eligible exposure pairs={len(pairs)}")
+        for i, j in pairs:
             t = pair_two_exposures(
-                    tabs[i], tabs[i + 1],
+                    tabs[i], tabs[j],
                     ad["vmin"], ad["vmax"],
                     dmag_max=ad["dmag_max"],
                     file1=fns[i],
-                    file2=fns[i + 1],
+                    file2=fns[j],
                     mjd1=mid_mjds[i],
-                    mjd2=mid_mjds[i + 1],
+                    mjd2=mid_mjds[j],
                 )
             if t is not None:
                 t["group"] = gi
                 t["exp_i"] = i
-                t["exp_j"] = i + 1
+                t["exp_j"] = j
                 all_trk.append(t)
                 n_candidate_tracklets += len(t)
                 if ad["max_tracklets_per_group"] > 0 and n_candidate_tracklets > ad["max_tracklets_per_group"]:
@@ -747,6 +769,8 @@ def main():
     ap.add_argument("--vmin", type=float, default=3.0)
     ap.add_argument("--vmax", type=float, default=63.0)
     ap.add_argument("--dmag-max", type=float, default=1.0)
+    ap.add_argument("--non-mp-min-gap-minutes", type=float, default=0.0,
+                    help="select successive non-MP frames beyond this gap within each pointing group")
 
     ap.add_argument("--r-static", type=float, default=2.0, help="arcsec")
     ap.add_argument("--min-repeat", type=int, default=2)
@@ -773,6 +797,8 @@ def main():
 
     ap.add_argument("--science-manifest", required=True, help="Validated common night input JSON")
     args = ap.parse_args()
+    if not math.isfinite(args.non_mp_min_gap_minutes) or args.non_mp_min_gap_minutes < 0:
+        ap.error("--non-mp-min-gap-minutes must be finite and nonnegative")
 
     l2 = os.path.join(args.root, args.night, args.input_subdir)
     from targeted_observing.science_manifest import load
@@ -798,6 +824,7 @@ def main():
         vmin=float(args.vmin),
         vmax=float(args.vmax),
         dmag_max=float(args.dmag_max),
+        non_mp_min_gap_minutes=args.non_mp_min_gap_minutes,
         r_static=float(args.r_static),
         min_repeat=int(args.min_repeat),
         erode_pix=int(args.erode_pix),
@@ -824,7 +851,8 @@ def main():
     with open(log_fn, "w", encoding="utf-8") as f:
         f.write(f"night={args.night} nproc={args.nproc} n_groups={len(tasks)}\n")
         f.write(f"outdir={outdir}\n")
-        f.write(f"params: vmin={args.vmin} vmax={args.vmax} r_static={args.r_static} "
+        f.write(f"params: vmin={args.vmin} vmax={args.vmax} "
+                f"non_mp_min_gap_minutes={args.non_mp_min_gap_minutes} r_static={args.r_static} "
                 f"min_repeat={args.min_repeat} erode_pix={args.erode_pix} "
                 f"edge_pix={args.edge_pix} fallback_margin={args.fallback_margin} "
                 f"hdu={args.hdu} skip_common_area={args.skip_common_area} "
