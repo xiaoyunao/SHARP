@@ -147,8 +147,8 @@ def frame_geometry(plan,grid,offset):
         a=np.interp(check,g.times,g.metrics['alt'][i]);moon=np.interp(check,g.times,g.metrics['moon_sep'][i])
         up=np.interp(check,g.times,g.metrics['moon_alt']);ph=np.interp(check,g.times,g.metrics['moon_fraction'])
         sun=np.interp(check,g.times,g.metrics['sun_alt']);ha=np.interp(check,g.times,g.ha[i])
-        altitude=25 if row['mode'] in ('EV','AM','FOLLOW') else 30
-        sunlim=-10 if row['mode'] in ('EV','AM','FOLLOW') else -18
+        altitude=25 if row['mode'] in ('EV','AM','FOLLOW','FILL') else 30
+        sunlim=-10 if row['mode'] in ('EV','AM','FOLLOW','FILL') else -18
         valid[j]=bool(np.all(a-radius>altitude+.01) and np.all((up<-.01)|(moon-radius>np.where(ph>=.75,40,30)+.01))
                       and np.all(sun<=sunlim+.003) and np.all(abs(ha)<5))
         for key in ('alt','moon_sep'):metrics[key][j]=np.interp(q[j],g.times,g.metrics[key][i])

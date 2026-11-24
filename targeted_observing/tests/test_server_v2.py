@@ -240,6 +240,32 @@ class V2Contracts(unittest.TestCase):
         self.assertEqual(cadence_visits([0,48,96,144]),1)
         self.assertEqual(cadence_visits([0,720.0000001,1440]),3)
 
+    def test_ecliptic_filler_fits_filter_and_slew_before_reserved_shutter(self):
+        from types import SimpleNamespace
+        from targeted_observing.offline_twilight import load_config as twilight_config
+        from targeted_observing.server_scheduler import Timeline, cadence_visits, fill_night_gaps
+
+        config = load_config()
+        fields = [dict(field_id=f'MP{i:04d}', ra_deg=60.+2*i, dec_deg=15.) for i in range(1,9)]
+        times = np.arange(-300,4000,60.)
+        shape = (len(fields),len(times))
+        geometry = SimpleNamespace(times=times, radius=2.1, ha=np.zeros(shape),
+            index={f['field_id'][2:]:i for i,f in enumerate(fields)},
+            metrics=dict(alt=np.full(shape,55.),moon_sep=np.full(shape,90.),
+                         moon_alt=np.full(len(times),20.),moon_fraction=np.full(len(times),.8),
+                         sun_alt=np.full(len(times),-21.)))
+        timeline = Timeline(0,config)
+        timeline.append(dict(field_id='MP_0010',ra_deg=55.,dec_deg=10.),'r',30,'EV')
+        timeline.wait_to(3300,'empty TJN interval')
+        reservation = timeline.append(dict(field_id='FOLLOW_0011',ra_deg=90.,dec_deg=25.),'g',30,'FOLLOW')
+        filled = fill_night_gaps(timeline,0,timeline.time,fields,geometry,twilight_config())
+        self.assertEqual(filled.rows[-1]['start_unix'],reservation['start_unix'])
+        self.assertEqual(filled.rows[-1]['filter_change_s'],config['filter_change_s'])
+        self.assertFalse(filled.gaps)
+        visits = [r['mid_unix'] for r in filled.rows if r['mode']=='FILL'
+                  and r['field_id']==filled.rows[1]['field_id']]
+        self.assertGreaterEqual(cadence_visits(visits),3)
+
     def test_science_inputs_include_yso_and_follow_but_reject_stale_and_focus(self):
         with tempfile.TemporaryDirectory() as folder:
             c=self.config(folder);root=Path(c['processed_root']);l2=root/'20261118/L2'

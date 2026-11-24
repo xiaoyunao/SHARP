@@ -169,6 +169,179 @@ def cadence_visits(times,minimum=300,maximum=720):
     return int(length.max()) if len(length) else 0
 
 
+def filler_route(timeline, deadline, following, fields, geometry, twilight_settings):
+    """Choose a repeatable ecliptic route and budget its final handover."""
+    start = timeline.time
+    if deadline-start < 5+timeline.config['readout_s']:
+        return []
+    # Use a whole-interval visibility envelope, including the bracketing grid
+    # samples. The independent final validation checks actual exposure times.
+    lo = max(0, np.searchsorted(geometry.times, start)-1)
+    hi = min(len(geometry.times), np.searchsorted(geometry.times, deadline)+1)
+    samples = slice(lo,hi)
+    indices = [geometry.index[f['field_id'][3:]] for f in fields]
+    m = geometry.metrics
+    alt = m['alt'][indices,samples]
+    moon = m['moon_sep'][indices,samples]
+    lunar_limit = 40 if np.any(m['moon_fraction'][samples]>=.75) else 30
+    safe = ((alt-geometry.radius>25.15) &
+            (np.all(m['moon_alt'][samples]<-.15) | (moon-geometry.radius>lunar_limit+.15)) &
+            (abs(geometry.ha[indices,samples])<4.95)).all(axis=1)
+    visible = [fields[i] for i in np.argsort(-alt.min(axis=1),kind='stable') if safe[i]]
+    if not visible:
+        return []
+    brightest = lo+int(np.argmax(m['sun_alt'][samples]))
+    dark = m['sun_alt'][brightest]<=-18
+    caps = {}
+    for field in visible:
+        i = geometry.index[field['field_id'][3:]]
+        caps[field['field_id']] = 120 if dark else exposure(
+            m['sun_alt'][brightest],m['alt'][i,brightest],m['elong'][i,brightest],
+            m['moon_fraction'][brightest],m['moon_sep'][i,brightest],m['moon_alt'][brightest],
+            twilight_settings)
+
+    def budget(route, cycles):
+        first_turn, change = timeline.overhead(route[0], 'r')
+        travel = sum(movement(a,b) for a,b in zip(route,route[1:]))
+        wrap = movement(route[-1],route[0])
+        handover = 0.
+        if following is not None:
+            handover = movement(route[-1],following)
+            if following['filter']!='r':
+                handover += timeline.config['filter_change_s']
+        free = deadline-start-first_turn-change-handover
+        free -= cycles*(travel+len(route)*timeline.config['readout_s'])+(cycles-1)*wrap
+        limits = [caps[f['field_id']] for f in route]*cycles
+        spend = min(math.floor(free+1e-6),sum(limits))
+        if spend<5*len(limits):
+            return None
+        period = travel+wrap+len(route)*timeline.config['readout_s']+spend/cycles
+        if len(route)>1 and not 302<=period<=718:
+            return None
+        return free-spend, limits, spend
+
+    best = None
+    # Seed at high altitude, then walk to nearby fields so slew time is modest.
+    # Try both orientations to reduce the transition into the next science block.
+    for seed in visible[:6]:
+        route = [seed]
+        neighbors = [field for field in visible if field is not seed and movement(seed,field)<=62]
+        while neighbors and len(route)<10:
+            field = min(neighbors,key=lambda f:movement(route[-1],f))
+            route.append(field)
+            neighbors.remove(field)
+        for count in (6,7,8,9,10,5,4):
+            if len(route)<count:
+                continue
+            for ordered in (route[:count],route[:count][::-1]):
+                for cycles in range(3,int((deadline-start)/300)+1):
+                    candidate = budget(ordered,cycles)
+                    if candidate is None:
+                        continue
+                    gap,limits,spend = candidate
+                    if best is None or gap<best[0]:
+                        best = gap,ordered*cycles,limits,spend
+                if best is not None and best[0]<=1:
+                    break
+            if best is not None and best[0]<=1:
+                break
+        if best is not None and best[0]<=1:
+            break
+    # At a short boundary there may be time for an exposure, but not a tracklet.
+    if best is None:
+        for field in visible:
+            frames = max(1,int((deadline-start)/(caps[field['field_id']]+timeline.config['readout_s'])))
+            for count in (frames,frames+1):
+                candidate = budget([field],count)
+                if candidate is not None and (best is None or candidate[0]<best[0]):
+                    gap,limits,spend = candidate
+                    best = gap,[field]*count,limits,spend
+            if best is not None and best[0]<=1:
+                break
+    if best is None:
+        return []
+    _,route,limits,spend = best
+    # Spread exposure time evenly, so the midpoints of repeated visits stay
+    # close to the same cadence even when the last cycle must fit a boundary.
+    level = max(n for n in range(5,max(limits)+1) if sum(min(n,cap) for cap in limits)<=spend)
+    durations = [min(level,cap) for cap in limits]
+    extra = spend-sum(durations)
+    for i,cap in enumerate(limits):
+        if extra and durations[i]<cap:
+            durations[i] += 1
+            extra -= 1
+    return list(zip(route,durations))
+
+
+def fill_night_gaps(timeline, start, end, fields, geometry, twilight_settings):
+    """Insert lower-priority frames without moving any original shutter time."""
+    prefix = timeline.rows[:timeline.protected]
+    filled = Timeline(start,timeline.config,prefix)
+    filled.time = max(start,filled.time)
+    fields = [{**f,'field_id':'MP_'+f['field_id'][2:]} for f in fields]
+    for row in [*timeline.rows[timeline.protected:],None]:
+        while True:
+            if row is None:
+                deadline = end
+            else:
+                turn,change = filled.overhead(row,row['filter'])
+                deadline = row['start_unix']-turn-change
+            remaining = deadline-filled.time
+            if remaining<=1:
+                break
+            # Split very long slots into useful observing blocks, without a
+            # prescribed wait between them.
+            final_slot = remaining<=3600
+            stop = (row['start_unix'] if row else end) if final_slot else filled.time+min(2700,remaining/2)
+            added = filler_route(filled,stop,row if final_slot else None,fields,geometry,twilight_settings)
+            if not added and remaining>1200:
+                added = filler_route(filled,filled.time+min(1200,remaining/2),None,
+                                     fields,geometry,twilight_settings)
+            if not added:
+                # A fractional TJN exposure already shortened at a boundary
+                # can use a few spare seconds without inserting another readout.
+                previous = filled.previous
+                extra = math.floor(remaining+1e-6)
+                if (1<=extra<5+filled.config['readout_s'] and len(filled.rows)>filled.protected
+                        and previous['mode']=='TJN'
+                        and previous['exposure_s']+extra<=filled.config['tjn_exposure_s']
+                        and geometry.check({**previous,'field_id':previous['field_id'].rsplit('_',1)[-1]},
+                                           previous['start_unix'],previous['release_unix']+extra)):
+                    longer = dict(previous)
+                    longer['exposure_s'] += extra
+                    longer['mid_unix'] += extra/2
+                    longer['end_unix'] += extra
+                    longer['release_unix'] += extra
+                    filled.rows[-1] = longer
+                    filled.time = longer['release_unix']
+                    continue
+                filled.wait_to(min(deadline,filled.time+60),'no safe ecliptic exposure fits')
+                continue
+            for field,seconds in added:
+                filled.append(field,'r',seconds,'FILL')
+        if row is not None:
+            turn,change = filled.overhead(row,row['filter'])
+            setup = row['start_unix']-turn-change
+            if setup<filled.time-.001:
+                raise ValueError('Ecliptic filler overran the next science block')
+            filled.wait_to(setup,'remaining interval too short for safe filler and handover')
+            filled.rows.append({**row,'overhead_start_unix':setup,'slew_s':turn,'filter_change_s':change})
+            filled.time = row['release_unix']
+    # Derive actual idle intervals rather than copying rejected trial waits.
+    edges = [max(start,prefix[-1]['release_unix']) if prefix else start]
+    gaps = []
+    for row in filled.rows[len(prefix):]:
+        if row['overhead_start_unix']-edges[-1]>1:
+            gaps.append(dict(start_unix=edges[-1],end_unix=row['overhead_start_unix'],
+                             reason='no safe ecliptic exposure fits before the next commitment'))
+        edges.append(row['release_unix'])
+    if end-edges[-1]>1:
+        gaps.append(dict(start_unix=edges[-1],end_unix=end,reason='no safe ecliptic exposure fits before dawn'))
+    filled.gaps = gaps
+    filled.time = filled.rows[-1]['release_unix'] if filled.rows else start
+    return filled
+
+
 def final_validation(rows,sky,catalog,config,tracks):
     errors=[];retention=[];unique={r['field_id']:r for r in rows}
     fields=list(unique.values());indices={f['field_id']:i for i,f in enumerate(fields)}
@@ -185,8 +358,8 @@ def final_validation(rows,sky,catalog,config,tracks):
     if seconds:
         m=sky.metrics([f['ra_deg'] for f in fields],[f['dec_deg'] for f in fields],seconds)
         ix=np.array(codes);jj=np.arange(len(seconds));rc=np.array(row_codes)
-        alt=np.array([25 if r['mode'] in ('EV','AM','FOLLOW') else 30 for r in rows])[rc]
-        solar=np.array([-10 if r['mode'] in ('EV','AM','FOLLOW') else -18 for r in rows])[rc]
+        alt=np.array([25 if r['mode'] in ('EV','AM','FOLLOW','FILL') else 30 for r in rows])[rc]
+        solar=np.array([-10 if r['mode'] in ('EV','AM','FOLLOW','FILL') else -18 for r in rows])[rc]
         if np.any(m['alt'][ix,jj]-radius<=alt+.011):errors.append('full-footprint altitude')
         if np.any(m['sun_alt']>solar+.003):errors.append('Sun altitude')
         if np.any((m['moon_alt']>-.011)&(m['moon_sep'][ix,jj]-radius<np.where(m['moon_fraction']>=.75,40,30)+.011)):
@@ -224,14 +397,15 @@ def build(day,config,requests,now=None,previous_plan=None):
     catalog=SharedFields();c=twilight_config()
     c['iers_file']=config['iers_file']
     setup_iers(BASE/'cache'/config['iers_file']);sky=make_sky()
-    twilight=make_plan(day,c,grid=catalog.twilight_grid(),allow_empty=True,shorter_fallback=True)
+    grid=catalog.twilight_grid()
+    twilight=make_plan(day,c,grid=grid,allow_empty=True,shorter_fallback=True)
     begin=twilight['blocks'][0]['reserved_window_unix'][0];end=twilight['blocks'][1]['reserved_window_unix'][1]
     ev_end=begin+3600;am_start=end-3600
     tjn_end=min(end,twilight['dark_crossings'][1])
     tracks=load_tracks();clouds=cloud_labels()
     evidence=json.loads((BASE/'data/tjn_queue_evidence_20261118.json').read_text())['objects']
     history=states(config,{k:v['periods_h'] for k,v in evidence.items()})
-    geometry=Geometry(sky,list(catalog.by_id.values()),begin,end,catalog.twilight_grid()[0][0]['radius_deg'])
+    geometry=Geometry(sky,list(catalog.by_id.values()),begin,end,grid[0][0]['radius_deg'])
     prefix=[]
     if now is not None and now>begin and previous_plan:
         cutoff=now
@@ -427,6 +601,7 @@ def build(day,config,requests,now=None,previous_plan=None):
                     candidate=(event.get('request') or {}).get('candidate_id'),request_sha=(event.get('request') or {}).get('sha256'))
         current=[];campaign_end=0
     fill(end)
+    timeline=fill_night_gaps(timeline,max(begin,now or begin),end,grid[0],geometry,c)
     verification=final_validation(timeline.rows,sky,catalog,config,tracks)
     if not verification['passed']:raise ValueError(verification)
     for status in statuses:
@@ -447,5 +622,6 @@ def build(day,config,requests,now=None,previous_plan=None):
                 protected_prefix_frames=len(prefix),
                 twilight_blocks=[dict(side=b['side'],frames=len(b['rows']),shorter_fallback=b.get('shorter_fallback',False),
                                       skipped=not bool(b['rows']),reason=b['reason']) for b in twilight['blocks']],
-                requires_timed_segments=any(g['end_unix']-g['start_unix']>1 for g in timeline.gaps),
+                requires_timed_segments=any(b['overhead_start_unix']-a['release_unix']>1
+                                            for a,b in zip(timeline.rows,timeline.rows[1:])),
                 execution_note='Static eight-column TXT has no WAIT or live cutoff. Segment start times must be honoured; revision does not restart telescope execution.')
