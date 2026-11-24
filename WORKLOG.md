@@ -2,6 +2,8 @@
 
 ## 2026-11-24
 
+- NGC869 L1转存：按文件名选取11/23夜90份`*.fits.gz`（r/g/i各30），通过EasyTier在兴隆生成`/pipeline/xiaoyunao/NGC869_20261123_L1.tar`，逐项核验文件名和长度；归档24,918,312,960字节，SHA-256 `ee1aefadba2d0ce8837a40b2124bec64f7fc80d63c0ffb88ded5eb40809245b9`。本机实际挂载`/Volumes/Foundation`，SFTP断点传输进行中；本地工作进程在链路中断后接续并在SHA一致时改为正式文件名。未修改测光产物。
+
 - 09:34经EasyTier只读核查11/23夜。正式368帧，实拍按场名/滤镜/曝光时长及顺序匹配335帧（EV47、TJN136、YSO g/r各69、AM14/47）；另有NGC869 g/r/i各30张60秒及1张计划外2秒MP。第二段21:00:07首曝，较计划20:36:44晚约23分23秒；YSO换波段另有约24分28秒空档，现场原因未核实。末曝次日06:16:08。
 - 426张科学命名raw有425份L1/L2，唯一缺`OBJ_MP_1529_r_0076.fits`（计划外2秒，FILTER缺失，已有subscan）；其余含NGC869 90张均进入manifest，无拒绝。末帧L2触发自然tick于06:25:06提交267707，07:46:08完成，known 903匹配/154目标，unknown初选153→复核105条/321次观测，105 GIF齐全，复核tar经`gzip -t`。证据`outputs/nightly_check_20261123/server_evidence.json`，只改WORKLOG和PLAN，后续现场原因按需查控制日志。
 
