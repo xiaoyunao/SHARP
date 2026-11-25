@@ -30,8 +30,11 @@ from scipy.optimize import least_squares
 from scipy.spatial import cKDTree
 
 from heliolincrr import gaia_candidate_gate
+from heliolincrr.catalog_quality import FLAG_COLUMNS, clean_flags
 
 PRE_GAIA_ENGINE_SHA256 = "2ef22fb5bcee6b765d840d215494d817351a0ad1959b438abcfdc7ae04f1c773"
+PRE_QUALITY_ENGINE_SHA256 = "fd5d6df1c4804bb9ecde44d522f03e94edbe8c95d345d26332e90d6fbbf15aab"
+PRE_QUALITY_MASK_SHA256 = "e76cd0b11d959bd3031dbc0bc471477b70dc0668a9734c0fed3ce9f12d822ef6"
 POLICY = {
     'version': 'serial-morphology-psf-20261011', 'min_observations': 3,
     'psf_candidate_selection': 'catalog_normal', 'acceptance': 'both_stages_normal',
@@ -144,7 +147,8 @@ def catalog_frame(task) -> dict:
         ids = numeric(table, 'objID')
         xy = np.column_stack([numeric(table, 'X_Win'), numeric(table, 'Y_Win')])
         fwhm, ann = numeric(table, 'FWHM'), numeric(table, 'Class_ANN')
-        good = ((numeric(table, 'Flag') == 0) & (ann > .9)
+        quality = clean_flags(table)
+        good = (quality & (ann > .9)
                 & (numeric(table, 'Mag_PSF') > 14) & (numeric(table, 'Mag_PSF') < 19)
                 & (numeric(table, 'MagErr_PSF') < .05) & (fwhm > 0)
                 & (numeric(table, 'E') < .25) & np.isfinite(xy).all(axis=1))
@@ -157,6 +161,15 @@ def catalog_frame(task) -> dict:
                 result['reason'] = 'missing_or_duplicate_objID'
                 continue
             i = int(where[0])
+            result['quality_flags'] = {}
+            for name in FLAG_COLUMNS:
+                if name in table.colnames:
+                    value = float(numeric(table, name)[i])
+                    result['quality_flags'][name] = value if np.isfinite(value) else None
+            result['quality_bad'] = not bool(quality[i])
+            if result['quality_bad']:
+                result.update(catalog_bad=True, reason='invalid_detection_flags')
+                continue
             if not np.isfinite([*xy[i], fwhm[i], ann[i]]).all() or fwhm[i] <= 0:
                 result['reason'] = 'invalid_shape_measurement'
                 continue
@@ -251,7 +264,8 @@ def psf_frame(task) -> dict:
         with fits.open(l1, memmap=False) as hdus:
             data, header = hdus[1].data, hdus[1].header
             height, width = data.shape
-            good = ((numeric(table, 'Flag') == 0) & (numeric(table, 'Class_ANN') > .95)
+            quality = clean_flags(table)
+            good = (quality & (numeric(table, 'Class_ANN') > .95)
                     & (numeric(table, 'Mag_PSF') > 14) & (numeric(table, 'Mag_PSF') < 17.5)
                     & (numeric(table, 'MagErr_PSF') < .03) & (numeric(table, 'E') < .2)
                     & finite_xy & (nearest > 22) & (xy[:, 0] > 30) & (xy[:, 0] < width-30)
@@ -274,6 +288,8 @@ def psf_frame(task) -> dict:
                     if len(where) != 1:
                         raise ValueError('Missing or duplicate objID')
                     target = int(where[0])
+                    if not quality[target]:
+                        raise ValueError('Invalid detection flags')
                     distances = np.linalg.norm(xy-xy[target], axis=1)
                     ref = np.flatnonzero(good & (ids != oid) & (distances <= POLICY['psf_radius_pix']))
                     ref = ref[np.argsort(distances[ref])][:25]
@@ -346,12 +362,20 @@ def read_current_report(night: str, processed_root: Path) -> dict:
     report = json.loads(paths['report'].read_text())
     gaia = report.get('gaia')
     engines = {digest(Path(__file__).read_bytes())}
+    if report.get('quality') is None:
+        engines.add(PRE_QUALITY_ENGINE_SHA256)
     if gaia is None:
         engines.add(PRE_GAIA_ENGINE_SHA256)
     if report['policy'] != POLICY or report['engine_sha256'] not in engines:
         raise ValueError('Morphology policy/engine changed; rerun screening')
-    if gaia is not None and gaia != gaia_policy(gaia['directory']):
-        raise ValueError('Gaia candidate policy/engine changed; rerun screening')
+    if gaia is not None:
+        expected_gaia = gaia_policy(gaia['directory'])
+        if report['engine_sha256'] == PRE_QUALITY_ENGINE_SHA256:
+            expected_gaia['propagation_sha256'] = PRE_QUALITY_MASK_SHA256
+        if gaia != expected_gaia:
+            raise ValueError('Gaia candidate policy/engine changed; rerun screening')
+    if report.get('quality') is not None and report['quality'] != quality_policy():
+        raise ValueError('Detection flag policy changed; rerun screening')
     if report['night'] != night or report['raw_sha256'] != digest(paths['raw'].read_bytes()):
         raise ValueError('Morphology report does not match current raw catalog')
     for kind in ('passed', 'quarantine'):
@@ -381,6 +405,11 @@ def approved_rows(night: str, processed_root: Path, rows: list[dict], strict=Fal
     return passed, report
 
 
+def quality_policy():
+    return dict(columns=list(FLAG_COLUMNS), require_zero=True,
+                engine_sha256=digest(Path(__file__).with_name('catalog_quality.py').read_bytes()))
+
+
 def screen_night(night: str, processed_root=Path('/processed1'), workers=4, force=False, gaia_dir=None) -> dict:
     processed_root = Path(processed_root)
     paths = paths_for(night, processed_root)
@@ -392,7 +421,7 @@ def screen_night(night: str, processed_root=Path('/processed1'), workers=4, forc
         if not force:
             try:
                 report = read_current_report(night, processed_root)
-                if report.get('gaia') == gaia:
+                if report.get('gaia') == gaia and report.get('quality') == quality_policy():
                     return report
             except (OSError, ValueError, KeyError, TypeError):
                 pass
@@ -454,6 +483,12 @@ def screen_night(night: str, processed_root=Path('/processed1'), workers=4, forc
                 continue
             for observation in record['observations']:
                 observation.update(measurements[(observation['image_name'], observation['objID'])])
+            if any(o.get('quality_bad') for o in record['observations']):
+                record.update(status='reject', reason='invalid_detection_flags',
+                              catalog_vote='not_attempted', psf_vote='not_attempted',
+                              catalog_bad_count=sum(o.get('quality_bad', False) for o in record['observations']),
+                              psf_bad_count=0)
+                continue
             state = majority([o['catalog_bad'] for o in record['observations']])
             record['catalog_vote'] = state
             if state == 'normal':
@@ -500,6 +535,7 @@ def screen_night(night: str, processed_root=Path('/processed1'), workers=4, forc
         report = {'night': night, 'created_utc': datetime.now(timezone.utc).isoformat(),
                   'policy': POLICY, 'engine_sha256': digest(Path(__file__).read_bytes()),
                   'gaia': gaia,
+                  'quality': quality_policy(),
                   'raw_catalog': str(paths['raw']), 'raw_sha256': digest(raw_bytes),
                   'inputs': sorted(inputs.values(), key=lambda s: s['path']),
                   'counts': {k: counts[k] for k in ('pass', 'reject', 'review')},

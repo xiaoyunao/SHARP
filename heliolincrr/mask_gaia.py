@@ -39,6 +39,7 @@ from astropy.table import Table, vstack
 from astropy.coordinates import SkyCoord
 from astropy.time import Time
 from astropy.wcs import FITSFixedWarning
+from heliolincrr.catalog_quality import clean_flags
 
 warnings.simplefilter("ignore", FITSFixedWarning)
 
@@ -82,8 +83,8 @@ def prefilter_l2(tab: Table, mag_psf_max=21.0, require_flag0=True) -> Table:
         return tab
     m = np.ones(len(tab), dtype=bool)
 
-    if require_flag0 and "Flag" in tab.colnames:
-        m &= (tab["Flag"] == 0)
+    if require_flag0:
+        m &= clean_flags(tab)
 
     if (mag_psf_max is not None) and ("Mag_PSF" in tab.colnames):
         m &= np.isfinite(tab["Mag_PSF"])
@@ -325,7 +326,8 @@ def main():
     ap.add_argument("--hdu-header", type=int, default=1, help="HDU index to read header keywords from")
 
     ap.add_argument("--mag-psf-max", type=float, default=21.0, help="prefilter: keep Mag_PSF<=this (if column exists)")
-    ap.add_argument("--require-flag0", action="store_true", help="prefilter: require Flag==0 (if column exists)")
+    ap.add_argument("--require-flag0", action="store_true",
+                    help="require zero Flag, Flag_ISO and Flag_ISO_Num where present")
     ap.add_argument(
         "--max-residual-rows",
         type=int,
@@ -401,7 +403,8 @@ def main():
         f.write(f"input={in_l2}\noutput={out_l2}\n")
         f.write(f"gaia_dir={args.gaia_dir}\n")
         f.write(f"gaia_cone_deg={args.gaia_cone_deg} match_arcsec={args.match_arcsec} pm_zp={args.pm_zp} hdu_header={args.hdu_header}\n")
-        f.write(f"prefilter: Flag==0={args.require_flag0} (if exists), Mag_PSF<={args.mag_psf_max} (if exists)\n")
+        f.write(f"prefilter: clean Flag/Flag_ISO/Flag_ISO_Num={args.require_flag0} "
+                f"(where present), Mag_PSF<={args.mag_psf_max} (if exists)\n")
         f.write(f"frame_gate: reject Gaia residual rows > {args.max_residual_rows} (<=0 disables)\n")
         f.write(f"nproc={args.nproc}\n")
         f.write("=" * 120 + "\n")

@@ -17,6 +17,7 @@ from astropy.coordinates import SkyCoord
 from astropy.wcs import FITSFixedWarning
 from astropy.io.fits.verify import VerifyWarning
 from astropy.time import Time
+from heliolincrr.catalog_quality import clean_flags
 
 warnings.simplefilter("ignore", FITSFixedWarning)
 warnings.simplefilter("ignore", VerifyWarning)
@@ -86,6 +87,7 @@ def linearize_wcs_header(hdr_in):
 
 def read_l2_catalog(fn):
     tab = Table.read(fn)
+    tab = tab[clean_flags(tab)]
 
     # choose RA/Dec columns
     if "RA_Win" in tab.colnames and "DEC_Win" in tab.colnames:
