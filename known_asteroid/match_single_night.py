@@ -17,6 +17,7 @@ from astropy.io import fits
 from astropy.table import Table, hstack, vstack
 from astropy.time import Time
 from astropy.wcs import WCS
+from heliolincrr.catalog_quality import clean_flags
 
 
 warnings.filterwarnings("ignore")
@@ -282,6 +283,9 @@ def run_match(args: argparse.Namespace) -> tuple[str | None, str | None]:
                 header = hdul[0].header.copy()
                 header.extend(hdul[args.hdu].header, update=True)
                 cat = Table(hdul[args.hdu].data)
+                before_quality = len(cat)
+                cat = cat[clean_flags(cat)]
+                log(f"[QUALITY] {fname}: clean flags {len(cat)}/{before_quality}", args.log)
                 w = WCS(header)
 
                 nx, ny = image_dimensions(header, hdul[args.hdu], args.nx, args.ny)
@@ -342,6 +346,8 @@ def run_match(args: argparse.Namespace) -> tuple[str | None, str | None]:
             ephs["physical_filter"] = np.array([str(header.get("FILTER", header.get("CHANNEL", ""))).strip().lower()] * len(ephs), dtype="U16")
             all_asteroids.append(ephs)
 
+            if not len(cat):
+                continue
             asteroid_coords = SkyCoord(ephs["ra"] * u.deg, ephs["dec"] * u.deg)
             cat_coords = SkyCoord(cat["RA_Win"] * u.deg, cat["DEC_Win"] * u.deg)
             idx, sep2d, _ = match_coordinates_sky(asteroid_coords, cat_coords)

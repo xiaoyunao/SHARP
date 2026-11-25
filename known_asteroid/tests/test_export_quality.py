@@ -71,6 +71,14 @@ class KnownExportTests(unittest.TestCase):
                 table=self.table();table[col][-1]=value
                 self.assertEqual(self.export(table),3)
 
+    def test_image_pixel_flags_are_filtered_before_export(self):
+        for column in ('Flag_ISO', 'Flag_ISO_Num'):
+            with self.subTest(column=column):
+                table = self.table()
+                table[column] = [0, 0, 0, 32]
+                self.assertEqual(self.export(table), 3)
+                self.assertEqual(self.audit()['quality_failures']['nonzero_or_missing_flag'], 1)
+
     def test_masked_uncertainty_not_treated_as_valid_storage_value(self):
         table=self.table();table['RAErr_Win']=MaskedColumn(table['RAErr_Win'],mask=[0,0,0,1])
         self.assertEqual(self.export(table),3)

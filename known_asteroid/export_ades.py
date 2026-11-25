@@ -16,6 +16,7 @@ import re
 
 import numpy as np
 from astropy.table import Table
+from heliolincrr.catalog_quality import clean_flags
 
 
 SUBMIT_URL = "https://minorplanetcenter.net/submit_psv"
@@ -290,7 +291,7 @@ def export_psv(args: argparse.Namespace) -> int:
         'missing_identity': has_id,
         'invalid_core_or_uncertainty': finite_core,
         'invalid_time_or_coordinates': (obs_time != '') & (ra >= 0) & (ra < 360) & (dec >= -90) & (dec <= 90),
-        'nonzero_or_missing_flag': numeric('Flag') == 0,
+        'nonzero_or_missing_flag': clean_flags(table),
         'invalid_photometry': np.isfinite(flux) & (flux > 0) & np.isfinite(flux_err) & (flux_err > 0)
                               & (mag != 99.0) & (rms_mag < 99.0),
         'uncertainty_rounds_to_zero': (rms_ra_text.astype(float) > 0) & (rms_dec_text.astype(float) > 0)
