@@ -11,9 +11,53 @@ from astropy.time import Time
 
 from heliolincrr import gaia_candidate_gate, unknown_morphology
 from heliolincrr.make_tracklet_linreproj import exposure_pairs
+from heliolincrr.run_linear_links_from_tracklets import (
+    build_edges, enumerate_maximal_paths, prepare_tracklet_rows,
+)
 
 
 class UnknownCadenceTests(unittest.TestCase):
+    def test_rolling_pairs_start_at_each_exposure(self):
+        names = ['OBJ_TJNL5_0001_r_0001_cat.fits'] * 34
+        epochs = [61300 + m / 1440 for m in range(34)]
+        pairs = exposure_pairs(names, epochs, 10, 60, "rolling")
+        self.assertEqual(pairs, [(i, i + 11) for i in range(23)])
+        self.assertEqual({i for pair in pairs for i in pair}, set(range(34)))
+        self.assertTrue({(0, 11), (11, 22), (1, 12), (12, 23)} <= set(pairs))
+
+    def test_rolling_uses_elapsed_time_and_preserves_sequence_pairs(self):
+        names = ['OBJ_YSO_ORI_g_0001_cat.fits'] * 7
+        epochs = [61300 + m / 1440 for m in [0, 1, 10, 11, 12, 22, 23]]
+        pairs = exposure_pairs(names, epochs, 10, 60, "rolling")
+        self.assertEqual(pairs, [(0, 3), (1, 4), (2, 5), (3, 5), (4, 6)])
+        self.assertTrue(set(exposure_pairs(names, epochs, 10, 60)) <= set(pairs))
+
+    def test_rolling_respects_maximum_gap_and_mp_adjacency(self):
+        names = ['OBJ_YSO_ORI_r_0001_cat.fits'] * 6
+        epochs = [61300 + m / 1440 for m in [0, 1, 2, 62, 63, 64]]
+        self.assertEqual(exposure_pairs(names, epochs, 10, 60, "rolling"), [(2, 3)])
+        names = ['OBJ_MP_f', 'OBJ_MP_g', 'OBJ_YSO_f', 'OBJ_MP_h', 'OBJ_YSO_g']
+        epochs = [61300 + m / 1440 for m in [0, 1, 2, 3, 20]]
+        self.assertEqual(exposure_pairs(names, epochs, 10, 60, "rolling"), [(0, 1), (2, 4)])
+
+    def test_independent_rolling_tracklets_link_through_their_endpoints(self):
+        names = [f'OBJ_YSO_ORI_r_{i:04d}_cat.fits' for i in range(34)]
+        epochs = [61300 + m / 1440 for m in range(34)]
+        pairs = exposure_pairs(names, epochs, 10, 60, "rolling")
+        table = Table(rows=[(str(k), 10 + i / 3600, 0., 10 + j / 3600, 0.,
+                             epochs[i], epochs[j], names[i], names[j], 1, 1)
+                            for k, (i, j) in enumerate(pairs)],
+                      names=['tracklet_id', 'ra1', 'dec1', 'ra2', 'dec2', 'mjd1', 'mjd2',
+                             'file1', 'file2', 'objID1', 'objID2'])
+        rows = prepare_tracklet_rows(table)
+        outgoing, incoming, _ = build_edges(rows, 5, 10, require_shared_endpoint=True)
+        paths = enumerate_maximal_paths(rows, outgoing, incoming)
+        self.assertEqual(len(rows), 23)
+        self.assertEqual(len(paths), 11)
+        self.assertEqual({i for path in paths for i in path}, set(range(len(pairs))))
+        self.assertIn([pairs.index(pair) for pair in [(0, 11), (11, 22), (22, 33)]], paths)
+        self.assertIn([pairs.index(pair) for pair in [(1, 12), (12, 23)]], paths)
+
     def test_non_mp_selects_first_beyond_ten_minutes(self):
         names = ['OBJ_TJNL5_0001_r_0001_cat.fits'] * 7
         minutes = [0, 1, 10, 11, 12, 22, 23]

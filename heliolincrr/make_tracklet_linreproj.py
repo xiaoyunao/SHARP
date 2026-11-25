@@ -5,6 +5,7 @@ import os
 import glob
 import argparse
 import math
+from bisect import bisect_right
 import numpy as np
 import warnings
 from pathlib import Path
@@ -548,12 +549,29 @@ def filter_tracklets_near_mask_edge(
 # Main
 # ============================================================
 
-def exposure_pairs(filenames, mid_mjds, non_mp_min_gap_minutes, non_mp_max_gap_minutes=None):
+def exposure_pairs(filenames, mid_mjds, non_mp_min_gap_minutes, non_mp_max_gap_minutes=None,
+                   non_mp_pairing="sequence"):
     if not non_mp_min_gap_minutes:
         return [(i, i + 1) for i in range(len(filenames) - 1)]
 
     is_mp = [Path(fn).name.startswith("OBJ_MP_") for fn in filenames]
     pairs = [(i, i + 1) for i in range(len(filenames) - 1) if is_mp[i] and is_mp[i + 1]]
+    if non_mp_pairing == "rolling":
+        non_mp = [i for i, mp in enumerate(is_mp) if not mp]
+        epochs = [mid_mjds[i] for i in non_mp]
+        for offset, i in enumerate(non_mp):
+            deadline = math.nextafter(mid_mjds[i] + non_mp_min_gap_minutes / 1440, math.inf)
+            j = bisect_right(epochs, deadline, lo=offset + 1)
+            if j == len(non_mp):
+                continue
+            if non_mp_max_gap_minutes is not None:
+                latest = math.nextafter(mid_mjds[i] + non_mp_max_gap_minutes / 1440, math.inf)
+                if epochs[j] > latest:
+                    continue
+            pairs.append((i, non_mp[j]))
+        return sorted(pairs)
+    if non_mp_pairing != "sequence":
+        raise ValueError(f"Unknown non-MP pairing mode: {non_mp_pairing}")
     last = None
     deadline = -math.inf
     latest = math.inf
@@ -658,7 +676,8 @@ def process_one_group(payload):
         # --- build two-point tracklets from eligible exposure pairs ---
         all_trk = []
         n_candidate_tracklets = 0
-        pairs = exposure_pairs(fns, mid_mjds, ad["non_mp_min_gap_minutes"], ad["non_mp_max_gap_minutes"])
+        pairs = exposure_pairs(fns, mid_mjds, ad["non_mp_min_gap_minutes"], ad["non_mp_max_gap_minutes"],
+                               ad["non_mp_pairing"])
         log(f"[group {gi:03d}] eligible exposure pairs={len(pairs)}")
         for i, j in pairs:
             t = pair_two_exposures(
@@ -778,7 +797,9 @@ def main():
     ap.add_argument("--non-mp-min-gap-minutes", type=float, default=0.0,
                     help="select successive non-MP frames beyond this gap within each pointing group")
     ap.add_argument("--non-mp-max-gap-minutes", type=float,
-                    help="start a new non-MP sequence beyond this gap within each pointing group")
+                    help="exclude non-MP exposure pairs beyond this gap within each pointing group")
+    ap.add_argument("--non-mp-pairing", choices=("sequence", "rolling"), default="sequence",
+                    help="use one spaced sequence, or start at every non-MP exposure")
 
     ap.add_argument("--r-static", type=float, default=2.0, help="arcsec")
     ap.add_argument("--min-repeat", type=int, default=2)
@@ -839,6 +860,7 @@ def main():
         dmag_max=float(args.dmag_max),
         non_mp_min_gap_minutes=args.non_mp_min_gap_minutes,
         non_mp_max_gap_minutes=args.non_mp_max_gap_minutes,
+        non_mp_pairing=args.non_mp_pairing,
         r_static=float(args.r_static),
         min_repeat=int(args.min_repeat),
         erode_pix=int(args.erode_pix),
@@ -867,6 +889,7 @@ def main():
         f.write(f"outdir={outdir}\n")
         f.write(f"params: vmin={args.vmin} vmax={args.vmax} "
                 f"non_mp_min_gap_minutes={args.non_mp_min_gap_minutes} "
+                f"non_mp_pairing={args.non_mp_pairing} "
                 f"non_mp_max_gap_minutes={args.non_mp_max_gap_minutes} r_static={args.r_static} "
                 f"min_repeat={args.min_repeat} erode_pix={args.erode_pix} "
                 f"edge_pix={args.edge_pix} fallback_margin={args.fallback_margin} "
