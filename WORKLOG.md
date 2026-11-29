@@ -1,5 +1,9 @@
 # WORKLOG
 
+## 2026-11-29
+
+- SSH 入口核查。用户看到 EasyTier 的 `100.100.1.93` 显示为 `smtgpu`，原 `smtdata` 不在节点列表。`route` 和 `nc` 确认 EasyTier 目标经 `utun13` 且 22 端口可达，公网 `www.xinglong-naoc.cn:20093` 也响应 SSH。两入口严格校验均失败；`ssh-keyscan` 比较得到相同的 ED25519、ECDSA、RSA 指纹，且三种均与旧 `smtdata` 记录不同。当前服务的 ED25519 为 `SHA256:Ss8fRvsvTqOQnAOVr+4THX30ISENMELNuMm/JEG/x/s`。未认证登录，未改 `known_hosts`。下一步由管理员确认 `smtdata` 的当前 SSH 地址和指纹，或确认 `smtgpu` 是否是正式替代端点。
+
 ## 2026-11-25
 
 - 11:52:04 部署非 MP 逐帧起跳。新增 exposure_pairs 的 rolling 模式，独立寻找每帧首张 >10 且 ≤60 分钟的后续非 MP 帧，用二分查找控制曝光配对数量；保持 sequence 供旧夜入口。server_pipeline 从20261125夜传 rolling。配对层保留独立两点 tracklet，现有 link 仅以共用检测端点及速度/方向条件拼接，交错无共点轨迹暂不直接合并。未更改 link 或未知候选归并规则；运行说明、CHANGELOG同步。
