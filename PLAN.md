@@ -1,5 +1,12 @@
 # PLAN
 
+## 星历周维护受 SSH 身份校验阻塞（2026-11-30）
+
+- 当前目标：核实北京时间 2026-W49 的 ASTORB/IERS 更新。EasyTier 经 utun13 可到达SSH服务，但严格主机密钥校验失败（与11/29一致）；尚未认证登录，W49完成状态、Slurm及安装SHA/IERS均未知。W48失败是历史证据，不作本周结论。
+- 阻塞/恢复：管理员确认 smtdata 当前地址及主机指纹后，按严格校验连接并只读核对 hostname 与 /pipeline/xiaoyunao；再检查 reference_updates/status.json、queue.json、squeue。completed_week 以北京时间ISO周判断，迁移前记录用 completed_at 推算。
+- 执行/验收：W49成功只核安装SHA与IERS；已有更新作业跟进，不重复提交；尚未完成且无活动更新才 enqueue，服务器官方源失败才 local-relay。安装需IERS未来40日覆盖和预测新鲜、服务器原生解析校验及科学作业结束后的原子切换；核对一份previous与本次临时包清理。固定JPL内核/年度TJN冻结输入独立保留。
+- 本次仅本地记录，无新下载或临时包；未调用scheduler、重算科学夜或解除MPC暂停。保留其他未提交工作。
+
 ## SSH 入口身份待确认（2026-11-29）
 
 - `100.100.1.93:22` 和 `www.xinglong-naoc.cn:20093` 均响应 SSH，两者提供同一组未获信任的新主机密钥。当前无法按既有信任记录登录 `smtdata`。待管理员确认当前端点和主机指纹后，严格校验并只读核对主机名及 `/pipeline/xiaoyunao`，再恢复依赖该连接的本机操作。

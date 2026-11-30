@@ -1,5 +1,12 @@
 # WORKLOG
 
+## 2026-11-30
+
+- 星历周维护（11:08:40，北京时间 2026-W49）：已恢复 git status/branch/fetch/log、WORKLOG/PLAN 和自动化 memory。当前 codex/twilight-trojan 领先 origin 37 提交、未落后；保留原有 WORKLOG/PLAN 未提交条目及 outputs/。
+- 命令/发现：`route -n get 100.100.1.93` 指向 EasyTier utun13；按项目 SSH 的 StrictHostKeyChecking=yes、HostKeyAlias、22 端口及 BatchMode/15秒连接超时执行只读 date/hostname/status.json/queue.json/squeue 请求，在认证前以 exit 255 拒绝。收到的 ED25519 为 `SHA256:Ss8fRvsvTqOQnAOVr+4THX30ISENMELNuMm/JEG/x/s`，与11/29未获信任指纹一致，仍不匹配旧 smtdata 主机密钥；未修改 known_hosts 或绕过校验。
+- 结果/限制：无法读取服务器本周 completed_week（旧记录应由 completed_at 推算）、队列/Slurm、实装 SHA、IERS 覆盖及 previous/临时目录；W49 更新结果未知，不能认定服务器自动更新失败。11/23历史记录确认 W48 的267198因IERS源DNS失败，不能外推当前服务器状态。本次无 enqueue、下载、中转或临时包；未运行 scheduler、重算科学夜或解除 MPC hold。
+- 改动/验证/下一步：仅添加本次 WORKLOG/PLAN 记录，git diff --check 与暂存差异检查通过后单独提交；自动化 memory 更新。先由管理员确认 smtdata 地址和指纹，再严格校验登录、核对 hostname 与 /pipeline/xiaoyunao。恢复后先查 W49 状态/队列：成功只核验安装SHA与IERS未来40日覆盖/预测新鲜度；已有作业跟进；无成功且无活动更新才 enqueue，官方源失败才 local-relay；科学作业结束后原子激活、仅留一份previous并清本次临时包。
+
 ## 2026-11-29
 
 - SSH 入口核查。用户看到 EasyTier 的 `100.100.1.93` 显示为 `smtgpu`，原 `smtdata` 不在节点列表。`route` 和 `nc` 确认 EasyTier 目标经 `utun13` 且 22 端口可达，公网 `www.xinglong-naoc.cn:20093` 也响应 SSH。两入口严格校验均失败；`ssh-keyscan` 比较得到相同的 ED25519、ECDSA、RSA 指纹，且三种均与旧 `smtdata` 记录不同。当前服务的 ED25519 为 `SHA256:Ss8fRvsvTqOQnAOVr+4THX30ISENMELNuMm/JEG/x/s`。未认证登录，未改 `known_hosts`。下一步由管理员确认 `smtdata` 的当前 SSH 地址和指纹，或确认 `smtgpu` 是否是正式替代端点。
