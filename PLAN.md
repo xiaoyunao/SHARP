@@ -1,5 +1,11 @@
 # PLAN
 
+## smtgpu 迁移审计（2026-12-01）
+
+- 已知链路须先修复生产 `aleph` 导入时的旧 JPL 内核路径。新 BSP 可读，已复现旧路径错误；单改 ASTORB 参数解决不了该导入失败。
+- 新代码根为 `/processed1/smtdata_backup_2026/admin/pipeline/xiaoyunao`。观测输入 `/raw1`、处理输出 `/processed1` 保持原 NFS 路径。11/27–30 的原图已入库，标准处理夜目录尚未出现。优先确认上游测光恢复方式、积压优先级和 Slurm 接入或单机执行方案。
+- SHARP 迁移需统一 v2 配置定位、程序根、wrapper 与作业入口；补 Gaia 路径 `/processed1/smtdata_backup_2026/admin/pipeline/ref/healpix`，核对 known 图件的计划/历史默认值、unknown 复核及 ADES/digest2 依赖、MPC hold 和网站/同步入口。科学算法及输入输出目录沿用现有契约。先在隔离输出验证计划和真实 L2 的 known → unknown → 复核，再切换生产入口和定时任务，保护已发布列表、历史产物和 MPC hold。
+
 ## 临时迁移 SSH 验证（2026-12-01）
 
 - 后续手动 SSH 使用 [README 的临时 smtgpu 连接命令](README.md#临时连接-smtgpu)。项目路径及定时任务迁移待用户提供新路径。

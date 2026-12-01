@@ -2,6 +2,8 @@
 
 ## 2026-12-01
 
+- 已知链条复现实际故障：`from aleph.Query import Query` 导入失败，已安装的 `aleph_utils.py` 硬编码旧 `de432s.bsp` 路径；Astropy 从迁移副本的新路径直接打开同名 BSP 成功。未知轨道拟合的 `poliastro.iod.izzo`、独立 ADES 环境的 `lxml` 均可导入。这次未执行完整科学链条。
+- `smtgpu` 迁移只读审计。`findmnt`、目录计数确认 NFS `/raw1`、`/processed1` 挂载路径保留；11/27–30 有 374/281/336/352 个 `OBJ_*.fits*`，标准 processed 夜目录均不存在，11/26 仍有 38 个 L2 和完整 L4。备份最后发布 11/27，最后完成小行星处理 11/26。新程序根为 `/processed1/smtdata_backup_2026/admin/pipeline/xiaoyunao`，五个关键排程/处理模块 SHA 与本仓库一致，但 `load_config` 实测仍解析到旧 `/pipeline/xiaoyunao`，新机没有 `/pipeline`，生成的 wrapper 也仍指向旧根。`smtpipeline` 无 crontab，未找到 `sbatch`/`squeue`。上游备份仍引用 Slurm 与旧 Gaia 路径。迁移副本有 ASTORB/IERS、JPL、MPC hold、digest2/ADES 运行环境；新 Gaia 目录有 12288 分片且抽样读取成功。下一步先明确调度方案、恢复上游 L1/L2，再以临时输出验证排程、known 和 unknown 后切换。未启动作业、发布或更改服务器代码、路径及定时任务。
 - 将 `smtgpu` 作为临时手动 SSH 入口写入 AGENTS/README/PLAN，保留原 `smtdata` 连接记录。回读 README 命令在 zsh、bash 各登录一次，均返回 `smtgpu` / `smtpipeline`。用错误预期指纹验证拒绝登录，两种结果均清理临时 `known_hosts`。路径和定时任务待用户提供新路径后处理。
 - 管理员确认临时迁移到 `smtgpu`、登录密钥已迁移。EasyTier 路由仍为 `utun13`。`ssh-keyscan` 得到与 11/29 观测一致的 ED25519 指纹 `SHA256:Ss8fRvsvTqOQnAOVr+4THX30ISENMELNuMm/JEG/x/s`，单次写入临时 `known_hosts` 并严格固定该指纹。`ssh -o BatchMode=yes` 登录 `100.100.1.93:22` 成功，返回主机 `smtgpu`、账号 `smtpipeline`。旧 `smtdata` 别名校验仍拒绝该指纹。临时文件已清理，用户说明项目路径已变并将另行提供，本次只验登录。
 
