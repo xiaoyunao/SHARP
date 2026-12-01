@@ -226,14 +226,21 @@ def label_font(label, size, width=950):
     return font
 
 
+def mpc_value(value):
+    if value is None:
+        return None
+    cleaned = str(value).strip()
+    return None if cleaned in {"", "-", "--", "\\N", "null", "n.a."} else cleaned
+
+
 def asteroid_identification(object_id, full_name, official=None):
     if official and official.get("found") == 1:
-        raw_number = official.get("permid")
+        raw_number = mpc_value(official.get("permid"))
         number = int(raw_number) if raw_number and str(raw_number).isdigit() else None
-        return dict(mpc_number=number, asteroid_name=official.get("name"),
-                    mpc_designation=official.get("unpacked_primary_provisional_designation"),
-                    mpc_packed_number=official.get("packed_permid"),
-                    mpc_packed_designation=official.get("packed_primary_provisional_designation"),
+        return dict(mpc_number=number, asteroid_name=mpc_value(official.get("name")),
+                    mpc_designation=mpc_value(official.get("unpacked_primary_provisional_designation")),
+                    mpc_packed_number=mpc_value(official.get("packed_permid")),
+                    mpc_packed_designation=mpc_value(official.get("packed_primary_provisional_designation")),
                     designation_source="MPC Identifier")
     title = (full_name or "").strip()
     numbered_title = re.match(r"^\((\d+)\)\s*|^(\d+)\s+(.+\([^)]*\))$", title)
