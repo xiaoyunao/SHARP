@@ -1,6 +1,6 @@
 # 兴隆已知小行星拖尾搜寻
 
-搜寻按 Schmidt 观测目录日期归属。正式输出在 `/pipeline/xiaoyunao/fastmove/annual/products/`。日期范围为 2025-11-15 至 2026-11-15，首尾均含。输入使用科学 L1 图像的 IMG 和 FLG 扩展及同曝光 L2。MP、EP 等科学场采用相同判据。
+搜寻按 Schmidt 观测目录日期归属。正式输出在 `/pipeline/xiaoyunao/fastmove/annual/products/`。日期范围为 2025-11-15 至 2026-11-15，首尾均含。输入限已有可用的标定科学 L1，使用其 IMG 和 FLG 扩展及同曝光已有 L2。只有原图的曝光列入覆盖账本。MP、EP 等科学场采用相同判据。
 
 ## 观测几何与轨道
 

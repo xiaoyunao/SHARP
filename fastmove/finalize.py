@@ -88,9 +88,7 @@ def coverage(meta, report):
                   L1_ONLY=len(l1_only), L2_WITHOUT_L1=len(l2_only),
                   RAW_WITHOUT_L1=len(raw_missing), HEADER_ERRORS=len(meta_errors),
                   UNSOLVED_WCS=len(meta["excluded"]), EPHEMERIS_CANDIDATES=len(audit),
-                  TRAIL_CANDIDATES=len(report.get("accepted", [])),
-                  RECOVERED_L1_L2=meta.get("n_recovered", 0),
-                  RECOVERY_FAILURES=sum(status != "recovered" for status in meta.get("recovery_attempts", {}).values()))
+                  TRAIL_CANDIDATES=len(report.get("accepted", [])))
     result.update({key.upper():n for key,n in report.get("counts",{}).items()})
     return result, meta_errors
 
@@ -130,10 +128,8 @@ def complete(inventory, out, first, last):
         summary, errors = coverage(meta, report)
         exposure_issues.extend(dict(NIGHT=night, EXPOSURE=key, STATUS="metadata_error", MESSAGE=detail)
                                for key,detail in errors)
-        exposure_issues.extend(dict(NIGHT=night, EXPOSURE=key, STATUS="raw_without_l1")
+        exposure_issues.extend(dict(NIGHT=night, EXPOSURE=key, STATUS="raw_only_excluded")
                                for key in meta["raw_without_l1"] if not key.startswith("OBJ_test_"))
-        exposure_issues.extend(dict(NIGHT=night, EXPOSURE=key, STATUS=status)
-                               for key,status in meta.get("recovery_attempts", {}).items() if status != "recovered")
         night_summary.append(summary)
         rejection_summary.update(report.get("counts", {}))
         for data in report.get("audit", []):
@@ -180,7 +176,8 @@ def complete(inventory, out, first, last):
     primary.header["NCAND"] = len(accepted)
     primary.header["NNIGHTS"] = len(nights)
     primary.header["DATEBAS"] = "SMT observing-directory dates"
-    primary.header["SCOPE"] = "Known asteroid trails detected in Schmidt L1 images"
+    primary.header["SCOPE"] = "Known asteroid trails detected in existing Schmidt L1 images"
+    primary.header["INVRAW"] = "RAW-only inputs are counted in coverage and excluded from search"
     primary.header["MINFWHM"] = 2
     primary.header["MAXSMAA"] = 20
     primary.header["COMPLETE"] = not bool(data_errors)
@@ -202,8 +199,6 @@ def complete(inventory, out, first, last):
                    usable_l1=sum(r["L1_ELIGIBLE"] for r in night_summary),
                    l1_with_l2=sum(r["L1_L2_PAIRED"] for r in night_summary),
                    raw_without_l1=sum(r["RAW_WITHOUT_L1"] for r in night_summary),
-                   recovered_l1_l2=sum(r["RECOVERED_L1_L2"] for r in night_summary),
-                   recovery_failures=sum(r["RECOVERY_FAILURES"] for r in night_summary),
                    empty_nights=sum(r["STATUS"]=="no_science_files" for r in night_summary),
                    raw_only_nights=[r["NIGHT"] for r in night_summary if r["STATUS"]=="unprocessed_science"],
                    image_supported_counts=dict(rejection_summary),
