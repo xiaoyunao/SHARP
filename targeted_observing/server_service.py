@@ -7,7 +7,7 @@ import subprocess
 import traceback
 
 from .server_common import (TZ, load_config, runtime, write_json, lock, utc_now,
-                            observing_night, followup_cutoff, observation_start)
+                            observing_night, followup_cutoff, observation_start, read_published_plan)
 from .server_followup import queue_snapshot, route, submit
 
 
@@ -28,7 +28,7 @@ def plan(night,config,reason,finalize=False):
         options={}
         if start is not None and now<start:
             metadata=json.loads((runtime(config)/'published'/f'{night}.json').read_text())
-            previous=json.loads((Path(metadata['revision'])/'plan.json').read_text())
+            previous=read_published_plan(config,night,metadata)
             window=previous.get('window_start_local')
             if window and now>datetime.fromisoformat(window):
                 # A shorter EV can start after its reserved window begins. The

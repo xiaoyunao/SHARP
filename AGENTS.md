@@ -8,7 +8,12 @@
 
 - 本机连接兴隆服务器时，暂用 EasyTier 的 `smtpipeline@100.100.1.93:22`，主机为 `smtgpu`。本约定覆盖下方原 `smtdata` 连接及全局公网入口。
 - `smtgpu` 的 ED25519 主机指纹为 `SHA256:Ss8fRvsvTqOQnAOVr+4THX30ISENMELNuMm/JEG/x/s`。使用临时 `known_hosts` 固定这枚指纹并开启严格校验，命令见 [README](README.md#临时连接-smtgpu)。
-- SHARP 的新服务器路径由用户另行提供。收到后再处理路径和定时任务迁移。
+- SHARP 的迁移路径和当前启用范围见下节。
+
+## smtgpu 每日列表上线（2026-12-01）
+
+- 每日列表使用 `/processed1/smtdata_backup_2026/admin/pipeline/xiaoyunao/v2/run_daily.sh`，仅挂北京时间每天 12:00 的排程和发布。发布文件位于同一项目根的 `script/`，存档在 `survey/runtime/plans/`。
+- 按用户指示，分钟 tick、积压处理、星历更新及上游测光暂缓迁移。11/27–30 标准 L2 尚未到位。
 
 ## 原 smtdata 连接（2026-11-23）
 

@@ -15,7 +15,7 @@ BASE = Path(__file__).resolve().parent
 def load_config(path=None):
     value = json.loads((BASE/'server_defaults.json').read_text())
     if path is None:
-        candidate=Path(value['base'])/'v2/config.json'
+        candidate=BASE.parent/'v2/config.json'
         path=os.environ.get('SMT_V2_CONFIG') or (candidate if candidate.is_file() else None)
     if path:
         value.update(json.loads(Path(path).read_text()))
@@ -41,9 +41,15 @@ def observation_start(config, night):
     if not path.exists():
         return None
     metadata = json.loads(path.read_text())
-    plan = json.loads((Path(metadata['revision'])/'plan.json').read_text())
+    plan = read_published_plan(config, night, metadata)
     value = plan.get('start_local') or plan.get('window_start_local')
     return datetime.fromisoformat(value).astimezone(TZ) if value else None
+
+
+def read_published_plan(config, night, metadata):
+    revision = Path(metadata['revision'])
+    plan = runtime(config)/'plans'/night/revision.name/'plan.json'
+    return json.loads((plan if plan.is_file() else revision/'plan.json').read_text())
 
 
 def followup_cutoff(config, night):
