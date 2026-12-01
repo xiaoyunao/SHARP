@@ -18,8 +18,8 @@ def activate(base):
     if not backup.exists():backup.write_text(old)
     lines=[];inside=False
     for line in old.splitlines():
-        if line in ('# BEGIN SHARP_V2','# BEGIN SHARP_REFERENCE_UPDATE'):inside=True;continue
-        if line in ('# END SHARP_V2','# END SHARP_REFERENCE_UPDATE'):inside=False;continue
+        if line in ('# BEGIN SHARP_V2','# BEGIN SHARP_REFERENCE_UPDATE','# BEGIN SHARP_DAILY_LIST'):inside=True;continue
+        if line in ('# END SHARP_V2','# END SHARP_REFERENCE_UPDATE','# END SHARP_DAILY_LIST'):inside=False;continue
         if not inside:lines.append(line)
     logs=v2/'runtime/logs';logs.mkdir(parents=True,exist_ok=True)
     def command(action,log):

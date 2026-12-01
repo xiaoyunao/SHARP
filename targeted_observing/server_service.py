@@ -64,9 +64,15 @@ def enqueue_processing(night,config):
 
         logs=directory/'logs'
         logs.mkdir(parents=True,exist_ok=True)
-        command=['sbatch','--parsable','--job-name','sharp_v2_'+night,'--cpus-per-task',str(config['workers']),
-                 '--mem','32G','--output',str(logs/(night+'_process_%j.log')),
-                 str(Path(config['base'])/'targeted_observing/server_process_job.sh'),night]
+        memory=config.get('processing_memory_gib')
+        command=['sbatch','--parsable','--cpus-per-task',str(config['workers']),
+                 '--mem',f'{memory or 32}G','--output',str(logs/(night+'_process_%j.log'))]
+        if memory:
+            command+=['--job-name','sharp_v2_nightly','--dependency=singleton',
+                      f'--export=ALL,SHARP_MEMORY_GIB={int(memory)}']
+        else:
+            command+=['--job-name','sharp_v2_'+night]
+        command+=[str(Path(config['base'])/'targeted_observing/server_process_job.sh'),night]
         job=subprocess.check_output(command,text=True).strip().split(';')[0]
         result=dict(status='queued',night=night,job_id=job,queued_at=utc_now(),trigger=ready['trigger'])
         write_json(receipt,result)

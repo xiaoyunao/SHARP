@@ -10,10 +10,11 @@
 - `smtgpu` 的 ED25519 主机指纹为 `SHA256:Ss8fRvsvTqOQnAOVr+4THX30ISENMELNuMm/JEG/x/s`。使用临时 `known_hosts` 固定这枚指纹并开启严格校验，命令见 [README](README.md#临时连接-smtgpu)。
 - SHARP 的迁移路径和当前启用范围见下节。
 
-## smtgpu 每日列表上线（2026-12-01）
+## smtgpu 正式路径与内存预算（2026-12-01）
 
-- 每日列表使用 `/processed1/smtdata_backup_2026/admin/pipeline/xiaoyunao/v2/run_daily.sh`，仅挂北京时间每天 12:00 的排程和发布。发布文件位于同一项目根的 `script/`，存档在 `survey/runtime/plans/`。
-- 按用户指示，分钟 tick、积压处理、星历更新及上游测光暂缓迁移。11/27–30 标准 L2 尚未到位。
+- 正式代码和写入根恢复为 `/pipeline/xiaoyunao`。`/pipeline` 链接到 Ceph 存储上的 `/data/pipeline`。`/processed1/smtdata_backup_2026/admin/pipeline/xiaoyunao` 是独立迁移备份。发布文件位于正式根下 `script/`，存档在 `survey/runtime/plans/`。
+- 恢复北京时间每天 12:00 排程、分钟 tick、开机恢复及周一 10:20 星历更新。11/27–30 积压夜等待稳定的对应 L2 和 L1；上游测光不由 SHARP 改动。
+- `smtgpu` 标称 192 GB RAM，系统约 183 GiB，Slurm `RealMemory=180000 MB`。并行前核对 `MemAvailable`、Slurm 已分配内存和峰值，给上游留余量。生产 SHARP 夜处理串行，每夜 4 worker、32 GiB 硬上限；参考更新 12 GiB。Slurm `--mem` 是资源申请，硬上限用实测有效的 systemd cgroup `MemoryMax`。`smtpipeline` 已启用 linger，让退出登录后的定时作业仍可进入限额。
 
 ## 原 smtdata 连接（2026-11-23）
 

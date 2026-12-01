@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from .server_common import TZ, runtime
+from .server_common import TZ, runtime, read_published_plan
 
 RAW_QUIET = timedelta(minutes=5)
 
@@ -31,7 +31,7 @@ def watch_start(night, config, deadline):
     if not published.exists():
         return deadline
     metadata = json.loads(published.read_text())
-    plan = json.loads((Path(metadata['revision'])/'plan.json').read_text())
+    plan = read_published_plan(config, night, metadata)
     return datetime.fromisoformat(plan['end_local']).astimezone(TZ)+RAW_QUIET
 
 
@@ -90,6 +90,18 @@ def readiness(night, config, now=None):
     last = last or latest_exposure(images)
     result['last_raw'] = last
     stem = science_stem(Path(last))
+    if config.get('require_available_l2'):
+        cutoff = now.timestamp()-120
+        stable = {science_stem(p) for p in (processed/'L2').glob('*_cat.fits*')
+                  if p.is_file() and (st := p.stat()).st_size and st.st_ctime <= cutoff}
+        if not stable or not (processed/'L1').is_dir():
+            return {**result, 'status': 'waiting_for_stable_l2_and_l1'}
+        if night in config.get('processing_backlog_nights', ()):
+            missing = {science_stem(path) for path, _ in images} - stable
+            if missing:
+                return {**result, 'status': 'waiting_for_backlog_l2', 'remaining_l2': len(missing)}
+        if now < deadline and stem not in stable:
+            return {**result, 'status': 'waiting_for_last_l2'}
     if now >= deadline:
         return {**result, 'ready': True, 'status': 'ready', 'trigger': 'morning_deadline'}
     raw_stat = next(st for p, st in images if p.name == last)
@@ -107,5 +119,7 @@ def readiness(night, config, now=None):
 
 def recent_nights(config, now):
     start = config.get('l2_watch_start', '20261118')
-    return [night for days in range(1, config.get('l2_watch_lookback_days', 3)+1)
-            if (night := (now-timedelta(days=days)).strftime('%Y%m%d')) >= start]
+    nights = [night for days in range(1, config.get('l2_watch_lookback_days', 3)+1)
+              if (night := (now-timedelta(days=days)).strftime('%Y%m%d')) >= start]
+    backlog = config.get('processing_backlog_nights', ())
+    return list(dict.fromkeys([*nights, *(n for n in backlog if start <= n < now.strftime('%Y%m%d'))]))

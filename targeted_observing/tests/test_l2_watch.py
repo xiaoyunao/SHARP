@@ -96,6 +96,22 @@ class L2WatchTests(unittest.TestCase):
             self.assertEqual(self.poll(c,DEADLINE)['status'],'waiting_for_raw_quiet')
             self.assertEqual(self.poll(c,DEADLINE+timedelta(minutes=5))['trigger'],'morning_deadline')
 
+    def test_pinned_backlog_waits_for_all_stable_catalogs_after_deadline(self):
+        with tempfile.TemporaryDirectory() as folder:
+            c,raw,l2 = self.inputs(folder)
+            c.update(require_available_l2=True, processing_backlog_nights=[NIGHT])
+            self.raw(raw/'OBJ_MP_0001_r_0002.fits','2026-11-19T01:00:00')
+            (l2.parent/'L1').mkdir()
+            now=max(DEADLINE,datetime.now(TZ))+timedelta(minutes=6)
+            self.assertIn(NIGHT,recent_nights(c,now+timedelta(days=10)))
+            self.poll(c,now)
+            self.assertEqual(self.poll(c,now+timedelta(minutes=5))['status'],'waiting_for_stable_l2_and_l1')
+            (l2/'OBJ_TJNL5_0001_r_0001_cat.fits').write_bytes(b'catalog')
+            pending=self.poll(c,now+timedelta(minutes=6))
+            self.assertEqual((pending['status'],pending['remaining_l2']),('waiting_for_backlog_l2',1))
+            (l2/'OBJ_MP_0001_r_0002_cat.fits.gz').write_bytes(b'catalog')
+            self.assertEqual(self.poll(c,now+timedelta(minutes=7))['trigger'],'morning_deadline')
+
     def test_only_three_nights_and_start_of_v2(self):
         c=load_config()
         self.assertEqual(recent_nights(c,OPEN),[NIGHT])

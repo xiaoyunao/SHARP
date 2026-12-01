@@ -1,5 +1,6 @@
 """Validate and atomically refresh Lowell ASTORB and IERS once per ISO week."""
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 import gzip
 import hashlib
@@ -158,14 +159,34 @@ def update(config, bundle=None, force=False):
             raise
 
 
-def relay(config, remote='smtpipeline@100.100.1.93', port=22):
-    """Download on the local computer and let the server validate/activate."""
-    import shlex
+@contextmanager
+def relay_ssh_options(remote, port):
     options = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15',
                '-o', 'StrictHostKeyChecking=yes', '-o', 'ServerAliveInterval=30',
                '-o', 'ServerAliveCountMax=3']
-    if remote == 'smtpipeline@100.100.1.93' and port == 22:
-        options += ['-o', 'HostKeyAlias=[www.xinglong-naoc.cn]:20093']
+    if (remote, port) != ('smtpipeline@100.100.1.93', 22):
+        yield options
+        return
+    with tempfile.TemporaryDirectory(prefix='sharp_relay_hosts_') as folder:
+        keys = Path(folder)/'known_hosts'
+        keys.write_bytes(subprocess.check_output(['ssh-keyscan','-T','5','-p','22','-t','ed25519','100.100.1.93'],
+                                               stderr=subprocess.DEVNULL,timeout=10))
+        offered = subprocess.check_output(['ssh-keygen','-lf',str(keys)],text=True,timeout=5)
+        fingerprints = [line.split()[1] for line in offered.splitlines()]
+        if fingerprints != ['SHA256:Ss8fRvsvTqOQnAOVr+4THX30ISENMELNuMm/JEG/x/s']:
+            raise RuntimeError('smtgpu host key does not match the approved SHARP fingerprint')
+        yield [*options,'-o','HostKeyAlias=100.100.1.93','-o','HostKeyAlgorithms=ssh-ed25519',
+               '-o',f'UserKnownHostsFile={keys}','-o','GlobalKnownHostsFile=/dev/null','-o','UpdateHostKeys=no']
+
+
+def relay(config, remote='smtpipeline@100.100.1.93', port=22):
+    """Download on the local computer and let the server validate/activate."""
+    with relay_ssh_options(remote, port) as options:
+        return _relay(config, remote, port, options)
+
+
+def _relay(config, remote, port, options):
+    import shlex
     ssh = ['ssh', *options, '-p', str(port), remote]
     py=config['python'];base=config['base']
     check='from targeted_observing.reference_update import due;from targeted_observing.server_common import load_config;print(int(due(load_config())))'
@@ -182,15 +203,24 @@ def relay(config, remote='smtpipeline@100.100.1.93', port=22):
             for file in folder.iterdir():
                 subprocess.run(['scp', *options, '-P', str(port), str(file), remote+':'+remote_dir+'/'],check=True)
             command=[py,'-u','-m','targeted_observing.reference_update','--bundle',remote_dir]
-            subprocess.run(ssh+['cd '+shlex.quote(base)+' && '+shlex.join(command)],check=True)
+            memory=config.get('reference_memory_gib',12 if (remote, port)==('smtpipeline@100.100.1.93',22) else None)
+            subprocess.run(ssh+['cd '+shlex.quote(base)+' && '+reference_command(command,memory)],check=True)
         finally:
             clean='from pathlib import Path;import shutil;p=Path('+repr(remote_dir)+');assert p.name.startswith(".relay_");shutil.rmtree(p)'
             subprocess.run(ssh+[shlex.join([py,'-c',clean])],check=True)
     return dict(status='relayed_and_installed')
 
 
-def enqueue(config):
+def reference_command(command, memory):
     import shlex
+    if not memory:
+        return shlex.join(command)
+    return ('export XDG_RUNTIME_DIR=/run/user/$(id -u); '
+            'export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus; '
+            +shlex.join(['systemd-run','--user','--scope','--quiet','-p',f'MemoryMax={int(memory)}G',*command]))
+
+
+def enqueue(config):
     if not due(config):return dict(status='already_updated_this_week')
     jobs=subprocess.check_output(['squeue','-h','-u','smtpipeline','-o','%A|%j'],text=True).splitlines()
     dependencies=[]
@@ -199,10 +229,12 @@ def enqueue(config):
         if name=='sharp_ref_update':return dict(status='already_queued',job_id=job)
         if name.startswith('sharp_v2_'):dependencies.append(job)
     root=runtime(config)/'reference_updates';root.mkdir(parents=True,exist_ok=True)
-    args=['sbatch','--parsable','--job-name','sharp_ref_update','--cpus-per-task','1','--mem','8G',
+    memory=config.get('reference_memory_gib')
+    args=['sbatch','--parsable','--job-name','sharp_ref_update','--cpus-per-task','1','--mem',f'{memory or 8}G',
           '--time','02:00:00','--chdir',config['base'],'--output',str(root/'update_%j.log')]
     if dependencies:args+=['--dependency','afterany:'+':'.join(dependencies)]
-    args+=['--wrap',shlex.join([config['python'],'-u','-m','targeted_observing.reference_update'])]
+    command=[config['python'],'-u','-m','targeted_observing.reference_update']
+    args+=['--wrap',reference_command(command,memory)]
     job=subprocess.check_output(args,text=True).strip().split(';')[0]
     result=dict(status='queued',job_id=job,after_processing_jobs=dependencies,queued_at=utc_now())
     write_json(root/'queue.json',result);return result
