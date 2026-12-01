@@ -16,7 +16,7 @@ import numpy as np
 from scipy.optimize import root
 
 from inventory import get_header, next_header, save_json
-from trail import cutout, cutout_labels, magnitude_at_flux, measure, stamp_geometry
+from trail import asteroid_identification, cutout, cutout_labels, magnitude_at_flux, measure, stamp_geometry
 
 warnings.filterwarnings("ignore", category=FITSFixedWarning)
 ARCSEC = 180 / math.pi * 3600
@@ -342,7 +342,8 @@ def run_frame(night, meta, rows, out):
         exposure = {k:v for k,v in meta.items() if k not in {"key","path","l2","raw","filename","center"}}
         if not exposure["filter"] and table is not None and len(table) and "FILTER" in table.dtype.names:
             exposure["filter"] = str(clean_scalar(table["FILTER"][0])).strip()
-        labels = cutout_labels(row["object_id"], row["orbit"].get("horizons_name"), night,
+        identity = asteroid_identification(row["object_id"], row["orbit"].get("horizons_name"))
+        labels = cutout_labels(row["object_id"], identity, night,
                                track_info["trail_length_pix"], fit["snr"], meta["filename"],
                                exposure["filter"], meta["start_utc"])
         png_dir.mkdir(parents=True, exist_ok=True)
@@ -364,11 +365,17 @@ def run_frame(night, meta, rows, out):
     return detected, audit
 
 
-def run_night(inventory, exact, out, result_path):
+def run_night(inventory, exact, out, result_path, shard_index=0, shard_count=1):
     frame_report = json.loads(inventory.read_text())
     forecast = json.loads(exact.read_text())
+    frames = frame_report["frames"]
+    if shard_count > 1:
+        keys = {f["key"] for i,f in enumerate(f for f in frames if f["key"] in forecast)
+                if i % shard_count == shard_index}
+        frames = [f for f in frames if f["key"] in keys]
+        forecast = {key: rows for key,rows in forecast.items() if key in keys}
     accepted, outcomes = [], []
-    for frame in frame_report["frames"]:
+    for frame in frames:
         rows = forecast.get(frame["key"], [])
         if not rows:
             continue
@@ -384,7 +391,25 @@ def run_night(inventory, exact, out, result_path):
     if len(outcomes) != sum(map(len, forecast.values())):
         raise ValueError("missing exposure outcomes")
     save_json(result_path, dict(night=frame_report["night"], accepted=accepted, audit=outcomes, counts=counts))
-    print(frame_report["night"], len(frame_report["frames"]), "frames;", counts, flush=True)
+    print(frame_report["night"], len(frames), "frames;", counts, flush=True)
+
+
+def combine_shards(out, night, exact, shard_count):
+    expected = json.loads(exact.read_text())
+    expected_pairs = sorted((key,r["object_id"]) for key,rows in expected.items() for r in rows)
+    accepted, audit = [], []
+    for n in range(shard_count):
+        part = out/"shards"/night/f"{n:03}.json"
+        report = json.loads(part.read_text())
+        accepted.extend(report["accepted"])
+        audit.extend(report["audit"])
+    received_pairs = sorted((r["key"], r["object_id"]) for r in audit)
+    if expected_pairs != received_pairs:
+        raise ValueError("combined shards do not cover the exposure-target predictions")
+    accepted.sort(key=lambda r:(r["exposure_key"],r["object_id"]))
+    counts = dict(Counter(row["status"] for row in audit))
+    save_json(out/"nightly"/f"{night}.json",dict(night=night,accepted=accepted,audit=audit,counts=counts))
+    print(night,"combined",shard_count,"shards;",counts,flush=True)
 
 
 def main():
@@ -393,13 +418,27 @@ def main():
     cli.add_argument("ephemerides", type=Path)
     cli.add_argument("out", type=Path)
     cli.add_argument("--nights", nargs="*")
+    cli.add_argument("--shard-count", type=int, default=1)
+    cli.add_argument("--shard-index", type=int, default=0)
+    cli.add_argument("--combine-shards", action="store_true")
     args = cli.parse_args()
+    if not 0 <= args.shard_index < args.shard_count:
+        cli.error("shard index outside shard count")
     results = args.out / "nightly"
     results.mkdir(parents=True, exist_ok=True)
     for night in args.nights or [p.stem for p in sorted(args.ephemerides.glob("????????.json"))]:
+        exact = args.ephemerides / f"{night}.json"
+        if args.combine_shards:
+            combine_shards(args.out, night, exact, args.shard_count)
+            continue
         dest = results / f"{night}.json"
+        if args.shard_count > 1:
+            dest = args.out / "shards" / night / f"{args.shard_index:03}.json"
+            dest.parent.mkdir(parents=True,exist_ok=True)
         if not dest.exists():
-            run_night(args.inventory / f"{night}.json", args.ephemerides / f"{night}.json", args.out, dest)
+            run_night(args.inventory / f"{night}.json", exact, args.out, dest,
+                      args.shard_index, args.shard_count)
+
 
 
 if __name__ == "__main__":

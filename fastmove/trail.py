@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+import re
 
 from astropy.io import fits
 from PIL import Image, ImageDraw, ImageFont
@@ -225,16 +226,40 @@ def label_font(label, size, width=950):
     return font
 
 
-def cutout_labels(object_id, full_name, night, length_px, snr, filename, band, utc_start):
-    # Horizons includes the official asteroid number and name when assigned.
-    if full_name:
-        title = full_name.strip()
-        if title == f"({object_id})":
-            title = object_id
-        elif object_id.isdecimal() and not (title.startswith(object_id + " ") or title.startswith(f"({object_id})")):
-            title = f"({object_id}) {title}"
+def asteroid_identification(object_id, full_name, official=None):
+    if official and official.get("found") == 1:
+        raw_number = official.get("permid")
+        number = int(raw_number) if raw_number and str(raw_number).isdigit() else None
+        return dict(mpc_number=number, asteroid_name=official.get("name"),
+                    mpc_designation=official.get("unpacked_primary_provisional_designation"),
+                    mpc_packed_number=official.get("packed_permid"),
+                    mpc_packed_designation=official.get("packed_primary_provisional_designation"),
+                    designation_source="MPC Identifier")
+    title = (full_name or "").strip()
+    numbered_title = re.match(r"^\((\d+)\)\s*|^(\d+)\s+(.+\([^)]*\))$", title)
+    value = object_id if object_id.isdecimal() else (
+        numbered_title[1] or numbered_title[2] if numbered_title else None)
+    number = int(value) if value else None
+    if number is not None:
+        text = re.sub(r"^\(?" + str(number) + r"\)?\s*", "", title)
+        text = re.sub(r"\s*\([^)]*\)\s*$", "", text).strip()
+        suffix = re.search(r"\(([^)]*)\)\s*$", title)
+        provisional = suffix[1] if suffix and suffix[1] != str(number) else (
+            object_id if not object_id.isdecimal() else None)
+        name = text or None
     else:
-        title = object_id
+        name, provisional = None, object_id
+    return dict(mpc_number=number, asteroid_name=name, mpc_designation=provisional,
+                mpc_packed_number=None, mpc_packed_designation=None, designation_source="JPL Horizons")
+
+
+def cutout_labels(object_id, identity, night, length_px, snr, filename, band, utc_start):
+    number = identity["mpc_number"]
+    name = identity["asteroid_name"]
+    if number is None:
+        title = name or identity["mpc_designation"] or object_id
+    else:
+        title = f"({number}) {name}" if name else f"({number})"
     date = f"{night[:4]}-{night[4:6]}-{night[6:]}"
     metrics = f"{date}     Trail {length_px:.1f} px     S/N {snr:.1f}"
     instant = f"{band or '?'}     {utc_start[:19].replace('T', ' ')} UTC"

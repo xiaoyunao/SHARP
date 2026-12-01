@@ -13,7 +13,8 @@ import numpy as np
 from PIL import Image
 
 from inventory import AUXILIARY, END, START, nights_between, save_json
-from trail import DISPLAY_VMAX_SIGMA, DISPLAY_VMIN_SIGMA, PNG_SIZE, cutout_labels, render
+from trail import (DISPLAY_VMAX_SIGMA, DISPLAY_VMIN_SIGMA, PNG_SIZE, asteroid_identification,
+                   cutout_labels, render)
 
 
 GROUPS = {"orbit":"ORBIT_", "ephemeris":"EPH_", "exposure":"HDR_", "fit_fit":"FIT_", "l2_row":"L2_"}
@@ -40,11 +41,15 @@ ANNOTATION = {
     "FIT_TRAIL_LIMITING_MAG_USED": ("mag", "Local depth at the actual S/N cut for this search"),
     "ORBIT_EPOCH_TDB": ("d", "Horizons osculating elements epoch in JD TDB"),
     "L2_FWHM": ("deg", "Original upstream catalog FWHM"),
+    "MPC_NUMBER": (None, "Permanent Minor Planet Center number; null for unnumbered asteroids"),
+    "ASTEROID_NAME": (None, "Official assigned asteroid name, when available"),
+    "MPC_DESIGNATION": (None, "Unpacked primary provisional designation for this object"),
 }
 
 
-def flatten(row):
+def flatten(row, identity):
     main = {k.upper():v for k,v in row.items() if k not in {*GROUPS,"l2_associations"}}
+    main.update({k.upper():v for k,v in identity.items()})
     for group,prefix in GROUPS.items():
         main.update({prefix+n.upper():v for n,v in row[group].items()})
     return main
@@ -61,7 +66,7 @@ def fit_table(rows, minimum=()):
         missing = [v is None for v in raw]
         if keep and all(isinstance(v, bool) for v in keep):
             column = MaskedColumn([0 if v is None else int(v) for v in raw], dtype="i2", mask=missing)
-        elif keep and all(isinstance(v, int) for v in keep):
+        elif name=="MPC_NUMBER" or (keep and all(isinstance(v, int) for v in keep)):
             column = MaskedColumn([0 if v is None else v for v in raw], dtype="i8", mask=missing)
         elif keep and all(isinstance(v, (int,float)) for v in keep):
             column = MaskedColumn([np.nan if v is None else v for v in raw], dtype="f8", mask=missing)
@@ -94,7 +99,7 @@ def coverage(meta, report):
     return result, meta_errors
 
 
-def validate_cutout(out, row):
+def validate_cutout(out, row, identity):
     image_path = out / row["cutout_png"]
     science_path = out / row["cutout_fits"]
     assert image_path.parent.name == science_path.parent.name == row["night"]
@@ -107,7 +112,7 @@ def validate_cutout(out, row):
         if np.count_nonzero(np.isfinite(pixels)) < 300:
             raise AssertionError(f"invalid cutout support {science_path}")
         labels = cutout_labels(
-            row["object_id"], row["orbit"].get("horizons_name"), row["night"], row["ephemeris"]["trail_length_pix"],
+            row["object_id"], identity, row["night"], row["ephemeris"]["trail_length_pix"],
             row["fit_fit"]["snr"], row["filename"], row["exposure"]["filter"], row["exposure"]["start_utc"])
         render(pixels, row["fit_fit"]["sky_noise_adu"], labels, image_path)
     with Image.open(image_path) as image:
@@ -115,7 +120,10 @@ def validate_cutout(out, row):
         image.verify()
 
 
-def complete(inventory, out, first, last):
+def complete(inventory, out, first, last, identities=None):
+    if identities is None:
+        identities = out.parent/"mpc_identifiers.json"
+    mpc = json.loads(identities.read_text()) if identities.exists() else {}
     nights = list(nights_between(first,last))
     accepted = []
     l2 = []
@@ -144,8 +152,10 @@ def complete(inventory, out, first, last):
         for row in report.get("accepted",[]):
             assert row["night"] == night and row["ephemeris"]["trail_length_over_fwhm"] > 2
             assert row["fit_fit"]["snr"] >= row["fit_fit"]["snr_required"]
-            validate_cutout(out, row)
-            accepted.append(flatten(row))
+            obj = row["object_id"]
+            identity = asteroid_identification(obj, row["orbit"].get("horizons_name"), mpc.get(obj))
+            validate_cutout(out, row, identity)
+            accepted.append(flatten(row, identity))
             for order, match in enumerate(row["l2_associations"], 1):
                 ar = {"CANDIDATE_ID":row["candidate_id"], "RANK":order,
                       **{k.upper():v for k,v in match.items() if k!="photometry"}}
@@ -202,6 +212,9 @@ def complete(inventory, out, first, last):
     os.replace(tmp,output)
     summary = dict(complete=not data_errors, nights=len(nights), candidates=len(accepted),
                    objects=len({r["OBJECT_ID"] for r in accepted}),
+                   numbered_objects=len({r["MPC_NUMBER"] for r in accepted if r["MPC_NUMBER"] is not None}),
+                   mpc_identifier_verified_objects=len({r["OBJECT_ID"] for r in accepted
+                                                       if r["DESIGNATION_SOURCE"] == "MPC Identifier"}),
                    exposures_with_trails=len({(r["NIGHT"],r["EXPOSURE_KEY"]) for r in accepted}),
                    nights_with_trails=sum(r["TRAIL_CANDIDATES"]>0 for r in night_summary),
                    usable_l1=sum(r["L1_ELIGIBLE"] for r in night_summary),
@@ -222,5 +235,6 @@ if __name__=="__main__":
     p.add_argument("out", type=Path)
     p.add_argument("--start",default=START)
     p.add_argument("--end",default=END)
+    p.add_argument("--mpc-identifiers",type=Path)
     a=p.parse_args()
-    raise SystemExit(0 if complete(a.inventory,a.out,a.start,a.end) else 1)
+    raise SystemExit(0 if complete(a.inventory,a.out,a.start,a.end,a.mpc_identifiers) else 1)
