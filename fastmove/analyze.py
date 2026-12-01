@@ -16,7 +16,7 @@ import numpy as np
 from scipy.optimize import root
 
 from inventory import get_header, next_header, save_json
-from trail import cutout, magnitude_at_flux, measure, stamp_geometry
+from trail import cutout, cutout_labels, magnitude_at_flux, measure, stamp_geometry
 
 warnings.filterwarnings("ignore", category=FITSFixedWarning)
 ARCSEC = 180 / math.pi * 3600
@@ -339,17 +339,17 @@ def run_frame(night, meta, rows, out):
                                                   track_info["trail_length_pix"],
                                                   track_info["motion_pa_deg"])
         primary_l2 = next((m["photometry"] for m in associations if m["shape_matches"]), {}) if l2_status.startswith("l2_associated") else {}
-        label = (f'{row["object_id"]}   {night}   '
-                 f'{track_info["trail_length_pix"]:.1f} px   S/N {fit["snr"]:.1f}')
         exposure = {k:v for k,v in meta.items() if k not in {"key","path","l2","raw","filename","center"}}
         if not exposure["filter"] and table is not None and len(table) and "FILTER" in table.dtype.names:
             exposure["filter"] = str(clean_scalar(table["FILTER"][0])).strip()
-        subtitle = f'{meta["filename"]}   {exposure["filter"] or "?"}   {meta["start_utc"][:19]} UTC'
+        labels = cutout_labels(row["object_id"], row["orbit"].get("horizons_name"), night,
+                               track_info["trail_length_pix"], fit["snr"], meta["filename"],
+                               exposure["filter"], meta["start_utc"])
         png_dir.mkdir(parents=True, exist_ok=True)
         fits_dir.mkdir(parents=True, exist_ok=True)
         png_file = png_dir / (row_id + ".png")
         fits_file = fits_dir / (row_id + ".fits")
-        size = cutout(signal, valid, fit, path, wcs, (x0,y0), png_file, fits_file, label, subtitle)
+        size = cutout(signal, valid, fit, path, wcs, (x0,y0), png_file, fits_file, labels)
         result = dict(candidate_id=row_id, object_id=row["object_id"], night=night, exposure_key=meta["key"],
                       filename=meta["filename"], l1_path=meta["path"], l2_path=meta["l2"], raw_path=meta["raw"],
                       cutout_png=str(png_file.relative_to(out)), cutout_fits=str(fits_file.relative_to(out)),

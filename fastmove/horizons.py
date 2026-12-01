@@ -305,11 +305,13 @@ def write_nights(year, conn, output, ready_only=False):
                     unavailable = conn.execute("SELECT error FROM unavailable WHERE target=?", (obj,)).fetchone()
                     status = "unavailable_target" if unavailable else "waiting_ephemeris"
                     entries.append(dict(object_id=obj, horizons_status=status, approx=approx))
-                elif any(m != metas[0] for m in metas[1:]):
+                elif any({k:v for k,v in m.items() if k!="api_version"} !=
+                         {k:v for k,v in metas[0].items() if k!="api_version"} for m in metas[1:]):
                     entries.append(dict(object_id=obj, horizons_status="orbit_changed_in_exposure", approx=approx))
                 else:
                     entries.append(dict(object_id=obj, horizons_status="ok", approx=approx, track=values,
-                                        orbit=metas[0], jd_utc=times))
+                                        orbit=dict(metas[0], api_version=",".join(sorted({m["api_version"] for m in metas}))),
+                                        jd_utc=times))
             records[key] = entries
         dump(path, records)
 

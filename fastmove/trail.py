@@ -15,6 +15,12 @@ MIN_SNR = 6.5
 MIN_SHAPE_DELTA_CHI2 = 12
 MIN_HALF_SNR = 1.75
 PIXEL_CUTOUT = 100
+DISPLAY_VMIN_SIGMA = -2.5
+DISPLAY_VMAX_SIGMA = 5.5
+PNG_IMAGE_PIX = 1000
+PNG_HEADER_PIX = 151
+PNG_FOOTER_PIX = 113
+PNG_SIZE = (PNG_IMAGE_PIX, PNG_HEADER_PIX + PNG_IMAGE_PIX + PNG_FOOTER_PIX)
 MAX_STAMP = 2500
 
 
@@ -201,24 +207,66 @@ def crop(data, cx, cy, size):
 
 
 def png_font(size):
-    candidate = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
-    return ImageFont.truetype(str(candidate), size) if candidate.exists() else ImageFont.load_default()
+    paths = (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+    )
+    for path in paths:
+        if Path(path).exists():
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default(size=size)
 
 
-def render(signal, noise, label, subtitle, out):
-    z = signal[::-1] / noise
-    high = float(np.clip(np.nanpercentile(z, 99.8), 4, 14))
-    gray = np.uint8(255 * np.clip((np.nan_to_num(z, nan=-2) + 2) / (high + 2), 0, 1))
-    canvas = Image.new("RGB", (1000, 1090), (13, 17, 25))
-    sky = Image.fromarray(gray).resize((1000, 1000), Image.Resampling.NEAREST)
-    canvas.paste(sky, (0, 53))
+def label_font(label, size, width=950):
+    font = png_font(size)
+    if font.getlength(label) > width:
+        font = png_font(max(12, int(size * width / font.getlength(label))))
+    return font
+
+
+def cutout_labels(object_id, full_name, night, length_px, snr, filename, band, utc_start):
+    # Horizons includes the official asteroid number and name when assigned.
+    if full_name:
+        title = full_name.strip()
+        if title == f"({object_id})":
+            title = object_id
+        elif object_id.isdecimal() and not (title.startswith(object_id + " ") or title.startswith(f"({object_id})")):
+            title = f"({object_id}) {title}"
+    else:
+        title = object_id
+    date = f"{night[:4]}-{night[4:6]}-{night[6:]}"
+    metrics = f"{date}     Trail {length_px:.1f} px     S/N {snr:.1f}"
+    instant = f"{band or '?'}     {utc_start[:19].replace('T', ' ')} UTC"
+    return title, metrics, filename, instant
+
+
+def render(signal, noise, labels, out):
+    # Set the displayed sky from the stamp periphery, then apply one MAD-sigma
+    # stretch to every candidate. Bright field stars cannot change the stretch.
+    y, x = np.ogrid[:signal.shape[0], :signal.shape[1]]
+    cx, cy = (np.array(signal.shape[::-1]) - 1)/2
+    peripheral = ((x-cx)**2+(y-cy)**2 > (.27*min(signal.shape))**2) & np.isfinite(signal)
+    offset = float(np.median(signal[peripheral])) if np.any(peripheral) else 0.0
+    z = (signal[::-1]-offset)/noise
+    lo, hi = DISPLAY_VMIN_SIGMA, DISPLAY_VMAX_SIGMA
+    gray = np.uint8(255*np.clip((np.nan_to_num(z, nan=lo)-lo)/(hi-lo), 0, 1))
+    canvas = Image.new("RGB", PNG_SIZE, (13, 17, 25))
+    sky = Image.fromarray(gray).resize((PNG_IMAGE_PIX, PNG_IMAGE_PIX), Image.Resampling.NEAREST)
     draw = ImageDraw.Draw(canvas)
-    draw.text((16, 11), label, font=png_font(26), fill="white")
-    draw.text((16, 1058), subtitle, font=png_font(21), fill="#e2e7ed")
-    canvas.save(out, optimize=True)
+    title, metrics, filename, instant = labels
+    draw.text((24, 22), title, font=label_font(title, 54), fill="white", anchor="lt")
+    draw.text((26, 97), metrics, font=label_font(metrics, 34), fill="#e2e7ed", anchor="lt")
+    canvas.paste(sky, (0, PNG_HEADER_PIX))
+    footer = PNG_HEADER_PIX + PNG_IMAGE_PIX
+    draw.text((26, footer+20), filename, font=label_font(filename, 35), fill="white", anchor="lt")
+    draw.text((26, footer+67), instant, font=label_font(instant, 32), fill="#e2e7ed", anchor="lt")
+    tmp = out.with_name(out.stem + ".tmp.png")
+    canvas.save(tmp, optimize=True)
+    tmp.replace(out)
 
 
-def cutout(signal, mask, fit, path, wcs, stamp_origin, png_path, fits_path, label, subtitle):
+def cutout(signal, mask, fit, path, wcs, stamp_origin, png_path, fits_path, labels):
     midpoint = [fit["x"], fit["y"]]
     max_span = float(np.max(np.abs(path - path[len(path)//2])))
     size = max(PIXEL_CUTOUT, 2 * math.ceil(max_span + 12))
@@ -234,5 +282,5 @@ def cutout(signal, mask, fit, path, wcs, stamp_origin, png_path, fits_path, labe
     header["L1X0"] = x0 + stamp_origin[0]
     header["L1Y0"] = y0 + stamp_origin[1]
     fits.PrimaryHDU(pixels, header).writeto(fits_path, overwrite=True, checksum=True)
-    render(pixels, fit["sky_noise_adu"], label, subtitle, png_path)
+    render(pixels, fit["sky_noise_adu"], labels, png_path)
     return size

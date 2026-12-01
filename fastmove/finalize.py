@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image
 
 from inventory import AUXILIARY, END, START, nights_between, save_json
+from trail import DISPLAY_VMAX_SIGMA, DISPLAY_VMIN_SIGMA, PNG_SIZE, cutout_labels, render
 
 
 GROUPS = {"orbit":"ORBIT_", "ephemeris":"EPH_", "exposure":"HDR_", "fit_fit":"FIT_", "l2_row":"L2_"}
@@ -98,15 +99,20 @@ def validate_cutout(out, row):
     science_path = out / row["cutout_fits"]
     assert image_path.parent.name == science_path.parent.name == row["night"]
     assert image_path.stem == science_path.stem == row["candidate_id"]
-    with Image.open(image_path) as image:
-        assert image.size == (1000,1090)
-        image.verify()
     with fits.open(science_path, checksum=True) as hdus:
         assert hdus[0].shape == (row["cutout_size_pix"],)*2
         assert hdus[0].verify_checksum() == 1
         assert hdus[0].verify_datasum() == 1
-        if np.count_nonzero(np.isfinite(hdus[0].data)) < 300:
+        pixels = hdus[0].data
+        if np.count_nonzero(np.isfinite(pixels)) < 300:
             raise AssertionError(f"invalid cutout support {science_path}")
+        labels = cutout_labels(
+            row["object_id"], row["orbit"].get("horizons_name"), row["night"], row["ephemeris"]["trail_length_pix"],
+            row["fit_fit"]["snr"], row["filename"], row["exposure"]["filter"], row["exposure"]["start_utc"])
+        render(pixels, row["fit_fit"]["sky_noise_adu"], labels, image_path)
+    with Image.open(image_path) as image:
+        assert image.size == PNG_SIZE
+        image.verify()
 
 
 def complete(inventory, out, first, last):
@@ -177,10 +183,12 @@ def complete(inventory, out, first, last):
     primary.header["NNIGHTS"] = len(nights)
     primary.header["DATEBAS"] = "SMT observing-directory dates"
     primary.header["SCOPE"] = "Known asteroid trails detected in existing Schmidt L1 images"
-    primary.header["INVRAW"] = "RAW-only inputs are counted in coverage and excluded from search"
+    primary.header["INVRAW"] = "RAW-only exposures excluded"
     primary.header["MINFWHM"] = 2
     primary.header["MAXSMAA"] = 20
     primary.header["COMPLETE"] = not bool(data_errors)
+    primary.header["PNGVMIN"] = (DISPLAY_VMIN_SIGMA, "PNG minimum in local sky sigma")
+    primary.header["PNGVMAX"] = (DISPLAY_VMAX_SIGMA, "PNG maximum in local sky sigma")
     primary.header["FITXYORG"] = 0
     primary.header["L2XYORG"] = 1
     output = out / "fastmove_candidates_20251115_20261115.fits"
