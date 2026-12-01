@@ -3,6 +3,7 @@
   "base": "/pipeline/xiaoyunao",
   "processed_root": "/processed1",
   "raw_root": "/raw1",
+  "gaia_dir": "/pipeline/ref/healpix",
   "l2_watch_start": "20261118",
   "l2_watch_lookback_days": 3,
   "python": "/home/smtpipeline/Softwares/miniconda3/bin/python",

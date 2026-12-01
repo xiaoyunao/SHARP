@@ -2,6 +2,7 @@
 
 ## 2026-12-01
 
+- `smtgpu` 隔离验收完成，目录 `/tmp/sharp_smtgpu_validation_csk8qmmz`。SHARP 新增可配置 Gaia 路径，known 图件的计划、历史和天区表从配置根传入。显式 `SMT_V2_CONFIG` 指向临时根，挂只读原 11/26 L1/L2；临时 aleph 副本更新两个旧 BSP 路径并复用原 `cutils`，ADES/digest2 用迁移副本环境。排程用复制的历史 SQLite 和现有冻结 TJN 星历索引，不含网站后随请求。12/01 草稿 411 帧，几何校验通过，TXT/JSON SHA 两端一致。11/26 38 份 L2 全通过、61 条 known 匹配，46 行 ADES 与历史文件同 SHA；未知初选和待审均为 0，复核 tar 可完整回读，known 五 PNG 和五 GIF 齐全，最终 `complete`。另用两个既有测试样本验证非空 digest2/ADES 校验。原发布、同步和历史 L4 的 159 份文件大小/mtime一致，MPC hold 字节一致。22 项本地 v2 测试和语法检查通过。日志、草稿及复核包留在 `outputs/smtgpu_validation_20261201/`，未发布、未改生产代码或定时任务。下一步如需切换，先确认生产调度和上游恢复方案。
 - 已知链条复现实际故障：`from aleph.Query import Query` 导入失败，已安装的 `aleph_utils.py` 硬编码旧 `de432s.bsp` 路径；Astropy 从迁移副本的新路径直接打开同名 BSP 成功。未知轨道拟合的 `poliastro.iod.izzo`、独立 ADES 环境的 `lxml` 均可导入。这次未执行完整科学链条。
 - `smtgpu` 迁移只读审计。`findmnt`、目录计数确认 NFS `/raw1`、`/processed1` 挂载路径保留；11/27–30 有 374/281/336/352 个 `OBJ_*.fits*`，标准 processed 夜目录均不存在，11/26 仍有 38 个 L2 和完整 L4。备份最后发布 11/27，最后完成小行星处理 11/26。新程序根为 `/processed1/smtdata_backup_2026/admin/pipeline/xiaoyunao`，五个关键排程/处理模块 SHA 与本仓库一致，但 `load_config` 实测仍解析到旧 `/pipeline/xiaoyunao`，新机没有 `/pipeline`，生成的 wrapper 也仍指向旧根。`smtpipeline` 无 crontab，未找到 `sbatch`/`squeue`。上游备份仍引用 Slurm 与旧 Gaia 路径。迁移副本有 ASTORB/IERS、JPL、MPC hold、digest2/ADES 运行环境；新 Gaia 目录有 12288 分片且抽样读取成功。下一步先明确调度方案、恢复上游 L1/L2，再以临时输出验证排程、known 和 unknown 后切换。未启动作业、发布或更改服务器代码、路径及定时任务。
 - 将 `smtgpu` 作为临时手动 SSH 入口写入 AGENTS/README/PLAN，保留原 `smtdata` 连接记录。回读 README 命令在 zsh、bash 各登录一次，均返回 `smtgpu` / `smtpipeline`。用错误预期指纹验证拒绝登录，两种结果均清理临时 `known_hosts`。路径和定时任务待用户提供新路径后处理。

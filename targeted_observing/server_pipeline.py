@@ -143,7 +143,7 @@ def _process(night,config):
             commands=[
                 [py,unknown/'mask_gaia.py',night,'--root',config['processed_root'],
                  '--out-root',base/'data/heliolincrr','--science-manifest',manifest_path,
-                 '--gaia-dir','/pipeline/ref/healpix','--gaia-cone-deg','5','--match-arcsec','1.5',
+                 '--gaia-dir',config['gaia_dir'],'--gaia-cone-deg','5','--match-arcsec','1.5',
                  '--mag-psf-max','21','--require-flag0','--max-residual-rows','3000','--nproc',workers],
                 [py,unknown/'make_tracklet_linreproj.py',night,'--root',base/'data/heliolincrr',
                  '--input-subdir','mask_gaia','--outdir',work/'tracklets_linreproj',
@@ -173,7 +173,7 @@ def _process(night,config):
                      '--summary-json',work/'analysis'/f'{night}_single_night_summary.json',
                      '--history',base/'data/heliolincrr/trksub_history.jsonl'],config,cwd=unknown)
             run([py,unknown/'unknown_morphology.py',night,'--processed-root',config['processed_root'],
-                 '--gaia-dir','/pipeline/ref/healpix','--workers',min(workers,4)],config,cwd=unknown)
+                 '--gaia-dir',config['gaia_dir'],'--workers',min(workers,4)],config,cwd=unknown)
             limited=run([py,unknown/'check_unknown_review_count.py',night,'--processed-root',config['processed_root'],
                          '--maximum',config['max_unknown_review']],config,cwd=unknown,acceptable=(20,))==20
             if not limited:
@@ -204,6 +204,9 @@ def finish_outputs(night,config,result,limited=False):
                  '--history-dir',base/'known_asteroid/runtime/history'],config)
         run([config['python'],base/'known_asteroid/plot_known_asteroids.py',night,
              '--processed-root',config['processed_root'],'--plot-root',base/'known_asteroid/plots',
+             '--survey-plan',base/'survey/runtime/plans'/f'{night}_plan.json',
+             '--survey-history',base/'survey/runtime/history/exposure_history.fits',
+             '--survey-footprints',base/'survey/footprints/survey_fov_footprints_with_visibility.fits',
              '--science-manifest',manifest_path,
              '--all-matched-path',base/'known_asteroid/runtime/history/all_matched_asteroids.fits'],config)
     load_manifest(manifest_path)
