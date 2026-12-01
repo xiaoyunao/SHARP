@@ -4,7 +4,13 @@
 
 本文件只约束当前项目目录 `/Users/yunaoxiao/Desktop/smt_asteroid`。
 
-## 默认服务器连接（2026-11-23）
+## 临时默认服务器连接（2026-12-01）
+
+- 本机连接兴隆服务器时，暂用 EasyTier 的 `smtpipeline@100.100.1.93:22`，主机为 `smtgpu`。本约定覆盖下方原 `smtdata` 连接及全局公网入口。
+- `smtgpu` 的 ED25519 主机指纹为 `SHA256:Ss8fRvsvTqOQnAOVr+4THX30ISENMELNuMm/JEG/x/s`。使用临时 `known_hosts` 固定这枚指纹并开启严格校验，命令见 [README](README.md#临时连接-smtgpu)。
+- SHARP 的新服务器路径由用户另行提供。收到后再处理路径和定时任务迁移。
+
+## 原 smtdata 连接（2026-11-23）
 
 - 本项目从本机连接兴隆 `smtdata` 时，SSH、SCP 和 SFTP 默认走 EasyTier 虚拟地址 `100.100.1.93:22`，账号 `smtpipeline`。此约定覆盖全局默认的公网 SSH 入口。
 - 登录命令为 `ssh -o StrictHostKeyChecking=yes -o 'HostKeyAlias=[www.xinglong-naoc.cn]:20093' -p 22 smtpipeline@100.100.1.93`。`HostKeyAlias` 只用于查找本机已保存的服务器主机密钥。SCP 和 SFTP 使用同样的校验选项及 `-P 22`。
