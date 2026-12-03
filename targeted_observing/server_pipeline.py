@@ -187,21 +187,22 @@ def _process(night,config):
             raise
 
 
-def finish_outputs(night,config,result,limited=False):
+def finish_outputs(night,config,result,limited=False,*,known_plots_only=False):
     base=Path(config['base']);unknown=base/'heliolincrr';py=config['unknown_python']
     l4=Path(config['processed_root'])/night/'L4';work=base/'data/heliolincrr'/night
     manifest_path=runtime(config)/'manifests'/f'{night}_science.json'
     load_manifest(manifest_path)
-    if not limited:
+    if not limited and not known_plots_only:
         run([py,unknown/'package_unknown_review.py',night,'--processed-root',config['processed_root'],
              '--root-out',base/'data/heliolincrr','--plot-root',unknown/'plots',
              '--out-root',unknown/'review_packages','--make-tar'],config,cwd=unknown)
     matched=l4/f'{night}_matched_asteroids.fits'
     if matched.exists() and len(Table.read(matched)):
-        with lock(runtime(config)/'locks/known_history.lock'):
-            run([config['python'],base/'known_asteroid/update_all_matched_history.py',
-                 '--processed-root',config['processed_root'],'--night',night,
-                 '--history-dir',base/'known_asteroid/runtime/history'],config)
+        if not known_plots_only:
+            with lock(runtime(config)/'locks/known_history.lock'):
+                run([config['python'],base/'known_asteroid/update_all_matched_history.py',
+                     '--processed-root',config['processed_root'],'--night',night,
+                     '--history-dir',base/'known_asteroid/runtime/history'],config)
         run([config['python'],base/'known_asteroid/plot_known_asteroids.py',night,
              '--processed-root',config['processed_root'],'--plot-root',base/'known_asteroid/plots',
              '--survey-plan',base/'survey/runtime/plans'/f'{night}_plan.json',
@@ -239,10 +240,14 @@ def resume_review(night,config):
         manifest=load_manifest(runtime(config)/'manifests'/f'{night}_science.json')
         if not manifest['accepted']:raise ValueError('No accepted science inputs to resume')
         if result['input_signature']!=manifest['input_signature']:raise ValueError('Science input signature changed')
+        limited=bool(result.get('review_limited',False))
+        archive=Path(config['base'])/'heliolincrr/review_packages'/f'{night}_unknown_review.tar.gz'
+        known_plots_only=('plot_known_asteroids.py' in result.get('error','')
+                          and (limited or archive.is_file()))
         write_json(runtime(config)/'repair_audit'/night/'before_review_resume.json',result)
         result.update(status='resuming_review',search_complete=True,review_resume_started_at=utc_now())
         write_json(state,result)
-        try:return finish_outputs(night,config,result,bool(result.get('review_limited',False)))
+        try:return finish_outputs(night,config,result,limited,known_plots_only=known_plots_only)
         except Exception as exc:
             result.update(status='failed',error=str(exc),updated_at=utc_now());write_json(state,result)
             raise

@@ -109,6 +109,45 @@ class OperationsTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError,'Input changed'):pipeline.resume_review('20261118',c)
             finish.assert_not_called()
 
+    def test_known_gif_edge_marker_keeps_frame_shape_and_cutout_extent(self):
+        from known_asteroid import plot_known_asteroids as plot
+
+        for x,y in ((140,140),(3,140),(140,276),(279,279)):
+            with self.subTest(marker=(x,y)):
+                fig,ax=plot.plt.subplots(figsize=(4.4,4.4),dpi=140)
+                try:
+                    ax.imshow(plot.np.zeros((280,280)),origin='lower')
+                    ax.axis('off')
+                    plot.draw_hollow_cross(ax,x,y)
+                    self.assertEqual(ax.get_xlim(),(-0.5,279.5))
+                    self.assertEqual(ax.get_ylim(),(-0.5,279.5))
+                    self.assertEqual(plot.buffer_to_array(fig).shape,(616,616,4))
+                finally:
+                    plot.plt.close(fig)
+
+    def test_failed_known_plot_resume_keeps_completed_review_package(self):
+        from targeted_observing import server_pipeline as pipeline
+
+        night='20261118'
+        with tempfile.TemporaryDirectory() as folder:
+            c=self.config(folder);base=Path(c['base']);p=Path(folder)/'catalog.fits'
+            p.write_bytes(b'searched catalog')
+            stat=p.stat()
+            write_json(runtime(c)/f'manifests/{night}_science.json',
+                       dict(input_signature='same',accepted=[dict(path=str(p),bytes=stat.st_size,mtime_ns=stat.st_mtime_ns)]))
+            write_json(runtime(c)/f'processing/{night}.json',dict(
+                status='failed',known_complete=True,search_complete=True,input_signature='same',
+                error='plot_known_asteroids.py failed'))
+            l4=Path(c['processed_root'])/night/'L4';l4.mkdir(parents=True)
+            Table(dict(number=[1])).write(l4/f'{night}_matched_asteroids.fits')
+            archive=base/'heliolincrr/review_packages'/f'{night}_unknown_review.tar.gz'
+            archive.parent.mkdir(parents=True);archive.write_bytes(b'finished archive')
+            with patch.object(pipeline,'run') as run:
+                self.assertEqual(pipeline.resume_review(night,c)['status'],'complete')
+            run.assert_called_once()
+            self.assertEqual(run.call_args.args[0][1].name,'plot_known_asteroids.py')
+            self.assertEqual(archive.read_bytes(),b'finished archive')
+
     def test_reactivation_preserves_noon_and_has_one_reference_check(self):
         from targeted_observing import activate_server_v2 as activation
         class FixedClock(datetime):

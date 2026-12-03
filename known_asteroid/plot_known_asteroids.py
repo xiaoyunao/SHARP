@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import io
 import math
 import re
 import warnings
@@ -563,6 +562,7 @@ def draw_hollow_cross(ax: plt.Axes, x: float, y: float, color: str = "#00ff66") 
     arm = 22
     gap = 8
     lw = 1.8
+    ax.set_autoscale_on(False)
     ax.plot([x - arm, x - gap], [y, y], color=color, lw=lw)
     ax.plot([x + gap, x + arm], [y, y], color=color, lw=lw)
     ax.plot([x, x], [y - arm, y - gap], color=color, lw=lw)
@@ -570,10 +570,8 @@ def draw_hollow_cross(ax: plt.Axes, x: float, y: float, color: str = "#00ff66") 
 
 
 def buffer_to_array(fig: plt.Figure) -> np.ndarray:
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=140, bbox_inches="tight", pad_inches=0.04, facecolor="black")
-    buf.seek(0)
-    return imageio.imread(buf)
+    fig.canvas.draw()
+    return np.asarray(fig.canvas.buffer_rgba()).copy()
 
 
 def build_gifs(tbl: Table, l1_dir: Path, out_dir: Path, night: str, top_n: int, gif_size: int, duration: float) -> None:
@@ -610,7 +608,7 @@ def build_gifs(tbl: Table, l1_dir: Path, out_dir: Path, night: str, top_n: int, 
             cutout, x_left, y_bottom = extract_cutout(data, float(center_pix[0]), float(center_pix[1]), gif_size)
             valid = np.isfinite(cutout)
             vmin, vmax = ZScaleInterval().get_limits(cutout[valid]) if np.any(valid) else (0.0, 1.0)
-            fig, ax = plt.subplots(figsize=(4.4, 4.4), facecolor="black")
+            fig, ax = plt.subplots(figsize=(4.4, 4.4), dpi=140, facecolor="black")
             ax.imshow(cutout, origin="lower", cmap="gray", vmin=vmin, vmax=vmax)
             ax.axis("off")
             mx = float(marker_pix[0]) - x_left
