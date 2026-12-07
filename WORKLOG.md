@@ -1,5 +1,12 @@
 # WORKLOG
 
+## 2026-12-07
+
+- W50 星历周维护完成（15:33:31 北京时间）。固定 smtgpu ED25519 指纹经 EasyTier 登录，正式根仍为 `/pipeline/xiaoyunao`→Ceph。10:20 自动更新 3184 因 Lowell `Incomplete download` 于 10:22 失败；`queue.json` 为旧提交回执，squeue 无活动参考更新/SHARP 科学作业，未重复提交下载作业。
+- 命令：恢复 git status/branch/fetch/log、WORKLOG/PLAN；核对远端 status/queue/log/squeue/free/scontrol、两端更新模块 SHA；本地 `python -u -m targeted_observing.reference_update --local-relay` 官方下载后 SHA 校验中转，由服务器原生解析、锁定参考后原子安装。ASTORB 1,598,495 条，实装 SHA `542418200699cfbe54c8316573e55399ccb4827f4f5319c6c43f0408d6ae0b27`；IERS SHA `e39100e6c73bfac1c56ec81cf08152f39bad973947b320a21edaa6ae38a7c4cb`，末 MJD 61749，预报龄 3.315 天，满足未来 40 天覆盖。
+- 验证：独立重算两份实装 SHA 与 W50 receipt/status 全一致；previous 仅两份 W49 文件且 SHA 一致；无 `.relay_`/`.staging_`/`bundle_` 残留，本地下载上下文已清理；`--enqueue` 等效调用返回 `already_updated_this_week`。更新入口设置 12 GiB，本轮后续同入口探针实测 `memory.max=12884901888`（未捕获更新进程峰值）。MemAvailable 约 175 GiB、Slurm AllocMem 10 GiB、Linger=yes。sacct 未启用，采用日志/凭证验收。
+- 异常/后续：中转期间 SSH 短时超时，传输最终成功；无需手工恢复。仅 WORKLOG/PLAN 记录变更，保留其他未提交记录和 outputs；未触发 scheduler、重算夜次、改变 12:00 排程、固定 JPL/TJN 或 MPC hold。下周继续核验 completed_week；服务器官方源不稳定时再按同一兜底流程。
+
 ## 2026-12-03
 
 - 12/02 夜 GIF 收尾修复。合成中心/边缘十字复现：边缘标记触发自动缩放，`bbox_inches="tight"` 将同一 280 像素切图导成 485×485、488×437 等不同尺寸。关闭标记自动缩放并直接读取固定 Agg 画布；`resume-review` 识别已有复核包后的已知绘图失败，只恢复已知图件。30 项本地操作及 v2 测试通过，服务器 SHA 与本地一致。Slurm 1776 在标准 32 GiB 上限下于 16:31:55 完成，5 PNG 和 5 GIF 全部回读，GIF 共 84 帧、统一 616×616。19 份先前校验的科学文件、复核包、已知累积表和今晚 TXT 的 SHA 不变，处理、L4 和队列都为 complete。生产回滚及验收凭证在 `/pipeline/xiaoyunao/v2/runtime/repair_audit/known_gif_20261203T162238/`。未重跑测光或搜索，MPC hold 保留。
