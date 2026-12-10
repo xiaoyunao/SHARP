@@ -32,7 +32,7 @@ plt.rcParams["font.family"] = "DejaVu Serif"
 plt.rcParams["font.size"] = 13
 warnings.filterwarnings("ignore", category=FITSFixedWarning)
 
-FIELD_RE = re.compile(r"(?:OBJ_)?(.+?)(?:_[grizGRIZW])?_\d+(?:_cat)?\.fits(?:\.gz)?$")
+FIELD_RE = re.compile(r"(?:OBJ_)?(.+?)(?:_[grizGRIZW])?_\d+(?:_cat)?\.fits(?:\.(?:gz|fz))?$")
 
 
 def parse_args() -> argparse.Namespace:
@@ -575,6 +575,9 @@ def buffer_to_array(fig: plt.Figure) -> np.ndarray:
 
 
 def build_gifs(tbl: Table, l1_dir: Path, out_dir: Path, night: str, top_n: int, gif_size: int, duration: float) -> None:
+    from targeted_observing.catalog_names import image_path
+    from targeted_observing.l1_image import image_pixels, science_hdu
+
     grouped: dict[str, list[dict[str, object]]] = defaultdict(list)
     for row in tbl:
         name = clean_text(row["name"])
@@ -597,15 +600,15 @@ def build_gifs(tbl: Table, l1_dir: Path, out_dir: Path, night: str, top_n: int, 
         center_world = np.array([[mid_row["ra"], mid_row["dec"]]], dtype=float)
         frames = []
         for row in rows:
-            fits_path = l1_dir / str(row["fits_name"])
-            if not fits_path.exists() or not fits_path.name.endswith(".fits.gz"):
+            fits_path = image_path(l1_dir, row["fits_name"])
+            if not fits_path.is_file():
                 continue
             with fits.open(fits_path, memmap=False) as hdul:
-                data = hdul[1].data.astype(float)
-                wcs = WCS(hdul[1].header)
+                image = science_hdu(hdul)
+                wcs = WCS(image.header)
                 center_pix = wcs.all_world2pix(center_world, 1)[0]
                 marker_pix = wcs.all_world2pix(np.array([[row["ra"], row["dec"]]], dtype=float), 1)[0]
-            cutout, x_left, y_bottom = extract_cutout(data, float(center_pix[0]), float(center_pix[1]), gif_size)
+                cutout, x_left, y_bottom = extract_cutout(image_pixels(image), *center_pix, gif_size)
             valid = np.isfinite(cutout)
             vmin, vmax = ZScaleInterval().get_limits(cutout[valid]) if np.any(valid) else (0.0, 1.0)
             fig, ax = plt.subplots(figsize=(4.4, 4.4), dpi=140, facecolor="black")

@@ -4,6 +4,12 @@
 
 本文件只约束当前项目目录 `/Users/yunaoxiao/Desktop/smt_asteroid`。
 
+## 正式科学处理路径（2026-12-10）
+
+- SHARP v2 从 `/data/processed/<night>/L2` 读取测光星表，按曝光名读取同夜 `L1/<exposure>.fits.fz`，正式小行星结果落在同夜 `L4`。L2 保持 `*_cat.fits.gz`，原图到达仍由 `/raw1/<night>/OBJ` 巡检。
+- `/processed1` 保留旧夜归档及整夜异常标记。新完成夜在 `/processed1/<night>/L4` 提供指向新 L4 的链接，供网站读取既有路径。历史 L4 目录保留原位。
+- 12:00 列表、分钟巡检和 Slurm 单夜串行沿用原调度。11/27–30 仍等待稳定 L1/L2，由既有积压名单继续巡检。
+
 ## 临时默认服务器连接（2026-12-01）
 
 - 本机连接兴隆服务器时，暂用 EasyTier 的 `smtpipeline@100.100.1.93:22`，主机为 `smtgpu`。本约定覆盖下方原 `smtdata` 连接及全局公网入口。

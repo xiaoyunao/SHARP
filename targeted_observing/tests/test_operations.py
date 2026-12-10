@@ -23,6 +23,28 @@ class OperationsTests(unittest.TestCase):
         c=load_config();c.update(base=str(Path(folder)/'base'),processed_root=str(Path(folder)/'processed'))
         return c
 
+    def test_l4_alias_exposes_new_products_without_replacing_historical_directory(self):
+        from targeted_observing.server_pipeline import publish_l4_alias
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            night = '20261204'
+            archive = root/'archive'
+            archive.mkdir()
+            l4 = root/'current'/night/'L4'
+            write_json(l4/'status.json', dict(status='complete'))
+            publish_l4_alias(night,l4,archive)
+            publish_l4_alias(night,l4,archive)
+            alias = archive/night/'L4'
+            self.assertEqual(alias.resolve(), l4.resolve())
+            self.assertEqual(json.loads((alias/'status.json').read_text())['status'], 'complete')
+
+            old = archive/'20261203'/'L4'
+            old.mkdir(parents=True)
+            with self.assertRaises(FileExistsError):
+                publish_l4_alias('20261203',l4,archive)
+            self.assertFalse(old.is_symlink())
+
     def test_excluded_night_cannot_recreate_l4_or_reenter_sampling(self):
         with tempfile.TemporaryDirectory() as folder:
             c=self.config(folder);root=Path(c['processed_root'])
@@ -130,20 +152,24 @@ class OperationsTests(unittest.TestCase):
 
         night='20261118'
         with tempfile.TemporaryDirectory() as folder:
-            c=self.config(folder);base=Path(c['base']);p=Path(folder)/'catalog.fits'
+            c=self.config(folder);base=Path(c['base']);historical=Path(folder)/'archive'
+            c['historical_processed_root']=str(historical)
+            p=historical/night/'L2'/'catalog.fits';p.parent.mkdir(parents=True)
             p.write_bytes(b'searched catalog')
             stat=p.stat()
             write_json(runtime(c)/f'manifests/{night}_science.json',
-                       dict(input_signature='same',accepted=[dict(path=str(p),bytes=stat.st_size,mtime_ns=stat.st_mtime_ns)]))
+                       dict(input_dir=str(p.parent),input_signature='same',
+                            accepted=[dict(path=str(p),bytes=stat.st_size,mtime_ns=stat.st_mtime_ns)]))
             write_json(runtime(c)/f'processing/{night}.json',dict(
                 status='failed',known_complete=True,search_complete=True,input_signature='same',
                 error='plot_known_asteroids.py failed'))
-            l4=Path(c['processed_root'])/night/'L4';l4.mkdir(parents=True)
+            l4=historical/night/'L4';l4.mkdir(parents=True)
             Table(dict(number=[1])).write(l4/f'{night}_matched_asteroids.fits')
             archive=base/'heliolincrr/review_packages'/f'{night}_unknown_review.tar.gz'
             archive.parent.mkdir(parents=True);archive.write_bytes(b'finished archive')
             with patch.object(pipeline,'run') as run:
                 self.assertEqual(pipeline.resume_review(night,c)['status'],'complete')
+            self.assertFalse((Path(c['processed_root'])/night/'L4').exists())
             run.assert_called_once()
             self.assertEqual(run.call_args.args[0][1].name,'plot_known_asteroids.py')
             self.assertEqual(archive.read_bytes(),b'finished archive')

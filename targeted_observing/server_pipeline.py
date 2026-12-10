@@ -12,8 +12,9 @@ import subprocess
 from astropy.table import Table
 
 from .science_manifest import build as build_manifest, load as load_manifest
-from .server_common import load_config, runtime, lock, write_json, utc_now, TZ, atomic_write
+from .server_common import load_config, runtime, lock, write_json, utc_now, TZ, atomic_write, processed_roots
 from .server_history import ingest
+from .server_quality import configured_exclusion
 
 
 def run(command, config, cwd=None, acceptable=()):
@@ -55,14 +56,28 @@ def snapshot_previous(night,config,l4,work):
     return destination
 
 
+def publish_l4_alias(night, l4, legacy_root):
+    """Keep the existing website reader's per-night result path available."""
+    if not legacy_root:
+        return
+    alias = Path(legacy_root)/night/'L4'
+    if alias.resolve() == l4.resolve():
+        return
+    alias.parent.mkdir(exist_ok=True)
+    try:
+        alias.symlink_to(l4.resolve(), target_is_directory=True)
+    except FileExistsError:
+        if alias.resolve() != l4.resolve():
+            raise FileExistsError(f'Existing L4 at {alias} differs from {l4}')
+
+
 def process(night,config):
     with lock(runtime(config)/'locks/references.lock',shared=True):
         return _process(night,config)
 
 
 def _process(night,config):
-    from .server_quality import exclusion
-    invalid=exclusion(config['processed_root'],night)
+    invalid=configured_exclusion(config,night)
     if invalid:
         result=dict(night=night,status='excluded_invalid_night',known_complete=False,
                     unknown_complete=False,reason=invalid['reason'],updated_at=utc_now())
@@ -93,7 +108,7 @@ def _process(night,config):
         previous=json.loads(state.read_text()) if state.exists() else {}
         code_files=[Path(__file__),Path(__file__).with_name('science_manifest.py'),
                     Path(__file__).parent/'unknown_pipeline/exposure_timing.py',
-                    Path(__file__).with_name('catalog_names.py')]
+                    Path(__file__).with_name('catalog_names.py'),Path(__file__).with_name('l1_image.py')]
         code_files+=sorted((base/'known_asteroid').glob('*.py'))+sorted((base/'heliolincrr').glob('*.py'))
         code_hash=hashlib.sha256(b''.join(p.read_bytes() for p in code_files)).hexdigest()
         identity=manifest['input_signature']+code_hash
@@ -187,24 +202,27 @@ def _process(night,config):
             raise
 
 
-def finish_outputs(night,config,result,limited=False,*,known_plots_only=False):
+def finish_outputs(night,config,result,limited=False,*,known_plots_only=False,output_root=None):
     base=Path(config['base']);unknown=base/'heliolincrr';py=config['unknown_python']
-    l4=Path(config['processed_root'])/night/'L4';work=base/'data/heliolincrr'/night
+    output_root = Path(output_root or config['processed_root'])
+    l4=output_root/night/'L4';work=base/'data/heliolincrr'/night
     manifest_path=runtime(config)/'manifests'/f'{night}_science.json'
     load_manifest(manifest_path)
     if not limited and not known_plots_only:
-        run([py,unknown/'package_unknown_review.py',night,'--processed-root',config['processed_root'],
+        run([py,unknown/'package_unknown_review.py',night,'--processed-root',output_root,
              '--root-out',base/'data/heliolincrr','--plot-root',unknown/'plots',
              '--out-root',unknown/'review_packages','--make-tar'],config,cwd=unknown)
     matched=l4/f'{night}_matched_asteroids.fits'
     if matched.exists() and len(Table.read(matched)):
         if not known_plots_only:
+            historical=config.get('historical_processed_root')
+            archive_args=['--historical-processed-root',historical] if historical else []
             with lock(runtime(config)/'locks/known_history.lock'):
                 run([config['python'],base/'known_asteroid/update_all_matched_history.py',
-                     '--processed-root',config['processed_root'],'--night',night,
+                     '--processed-root',config['processed_root'],*archive_args,'--night',night,
                      '--history-dir',base/'known_asteroid/runtime/history'],config)
         run([config['python'],base/'known_asteroid/plot_known_asteroids.py',night,
-             '--processed-root',config['processed_root'],'--plot-root',base/'known_asteroid/plots',
+             '--processed-root',output_root,'--plot-root',base/'known_asteroid/plots',
              '--survey-plan',base/'survey/runtime/plans'/f'{night}_plan.json',
              '--survey-history',base/'survey/runtime/history/exposure_history.fits',
              '--survey-footprints',base/'survey/footprints/survey_fov_footprints_with_visibility.fits',
@@ -217,6 +235,7 @@ def finish_outputs(night,config,result,limited=False,*,known_plots_only=False):
     result.update(status='complete',unknown_complete=True,review_package_complete=not limited,
                   dense_groups_excluded=gate_lines,review_limited=limited,
                   unknown_submission='website_only',completed_at=utc_now())
+    publish_l4_alias(night,l4,config.get('legacy_l4_root'))
     write_json(l4/f'{night}_v2_pipeline_status.json',result)
     write_json(runtime(config)/'processing'/f'{night}.json',result)
     with lock(runtime(config)/'locks'/f'enqueue_{night}.lock'):
@@ -229,8 +248,7 @@ def finish_outputs(night,config,result,limited=False,*,known_plots_only=False):
 
 
 def resume_review(night,config):
-    from .server_quality import exclusion
-    if exclusion(config['processed_root'],night):raise ValueError('Excluded night cannot resume')
+    if configured_exclusion(config,night):raise ValueError('Excluded night cannot resume')
     with lock(runtime(config)/'locks/references.lock',shared=True),\
          lock(runtime(config)/'locks'/f'processing_{night}.lock'):
         state=runtime(config)/'processing'/f'{night}.json';result=json.loads(state.read_text())
@@ -240,6 +258,9 @@ def resume_review(night,config):
         manifest=load_manifest(runtime(config)/'manifests'/f'{night}_science.json')
         if not manifest['accepted']:raise ValueError('No accepted science inputs to resume')
         if result['input_signature']!=manifest['input_signature']:raise ValueError('Science input signature changed')
+        input_dir=manifest.get('input_dir')
+        root=Path(input_dir).parent.parent if input_dir else Path(config['processed_root'])
+        if root not in processed_roots(config):raise ValueError('Manifest uses an unconfigured processed root')
         limited=bool(result.get('review_limited',False))
         archive=Path(config['base'])/'heliolincrr/review_packages'/f'{night}_unknown_review.tar.gz'
         known_plots_only=('plot_known_asteroids.py' in result.get('error','')
@@ -247,7 +268,7 @@ def resume_review(night,config):
         write_json(runtime(config)/'repair_audit'/night/'before_review_resume.json',result)
         result.update(status='resuming_review',search_complete=True,review_resume_started_at=utc_now())
         write_json(state,result)
-        try:return finish_outputs(night,config,result,limited,known_plots_only=known_plots_only)
+        try:return finish_outputs(night,config,result,limited,known_plots_only=known_plots_only,output_root=root)
         except Exception as exc:
             result.update(status='failed',error=str(exc),updated_at=utc_now());write_json(state,result)
             raise

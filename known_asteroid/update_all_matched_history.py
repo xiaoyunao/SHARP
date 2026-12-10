@@ -12,6 +12,7 @@ from astropy.table import Table, vstack
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Maintain an incrementally updated all_matched_asteroids history table.")
     parser.add_argument("--processed-root", default="/processed1")
+    parser.add_argument("--historical-processed-root", type=Path)
     parser.add_argument("--history-dir", default="/pipeline/xiaoyunao/known_asteroid/runtime/history")
     parser.add_argument("--night", default=None, help="Optional YYYYMMDD to prioritize updating one night.")
     return parser.parse_args()
@@ -36,17 +37,25 @@ def write_table(table,path):
     temporary.replace(path)
 
 
-def iter_matched_files(processed_root: Path) -> list[tuple[str, Path]]:
-    rows: list[tuple[str, Path]] = []
-    for path in sorted(processed_root.glob("20*/L4/*_matched_asteroids.fits")):
-        night = path.name.split("_", 1)[0]
-        if len(night) == 8 and night.isdigit() and not (processed_root/night/'ASTEROID_DATA_INVALID.json').exists():
-            rows.append((night, path))
-    return rows
+def excluded_nights(roots: tuple[Path, ...]) -> set[str]:
+    return {p.parent.name for root in roots for p in root.glob('20*/ASTEROID_DATA_INVALID.json')}
 
 
-def purge_excluded(processed_root: Path, all_path: Path, state_path: Path) -> None:
-    excluded = {p.parent.name for p in processed_root.glob('20*/ASTEROID_DATA_INVALID.json')}
+def iter_matched_files(processed_root: Path, historical_root: Path | None = None) -> list[tuple[str, Path]]:
+    roots = (processed_root, historical_root) if historical_root and historical_root != processed_root else (processed_root,)
+    excluded = excluded_nights(roots)
+    rows = {}
+    for root in roots:
+        for path in sorted(root.glob("20*/L4/*_matched_asteroids.fits")):
+            night = path.name.split("_", 1)[0]
+            if len(night) == 8 and night.isdigit() and night not in excluded:
+                rows.setdefault(night, path)
+    return sorted(rows.items())
+
+
+def purge_excluded(processed_root: Path, all_path: Path, state_path: Path, historical_root: Path | None = None) -> None:
+    roots = (processed_root, historical_root) if historical_root and historical_root != processed_root else (processed_root,)
+    excluded = excluded_nights(roots)
     if not excluded:
         return
     if all_path.exists():
@@ -107,9 +116,9 @@ def main() -> None:
     history_dir.mkdir(parents=True, exist_ok=True)
     all_path = history_dir / "all_matched_asteroids.fits"
     state_path = history_dir / "all_matched_ingest_state.json"
-    purge_excluded(processed_root, all_path, state_path)
+    purge_excluded(processed_root, all_path, state_path, args.historical_processed_root)
 
-    matched_files = iter_matched_files(processed_root)
+    matched_files = iter_matched_files(processed_root, args.historical_processed_root)
     if not matched_files:
         return
 

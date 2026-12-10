@@ -1,7 +1,8 @@
 {
   "version": "SHARP-v2-20261118",
   "base": "/pipeline/xiaoyunao",
-  "processed_root": "/processed1",
+  "processed_root": "/data/processed",
+  "historical_processed_root": "/processed1",
   "raw_root": "/raw1",
   "gaia_dir": "/pipeline/ref/healpix",
   "l2_watch_start": "20261118",

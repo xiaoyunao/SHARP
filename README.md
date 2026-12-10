@@ -187,7 +187,7 @@ PYTHON_BIN=/home/smtpipeline/Softwares/miniconda3/envs/heliolinc/bin/python bash
 
 ## 依赖与路径
 
-- 代码中的服务器绝对路径保持不变，例如 `/processed1`、`/pipeline/xiaoyunao/...`
+- 正式 v2 从 `/data/processed/<night>/L2` 读取 `*_cat.fits.gz`，同夜 `L1` 的正式图像为 `.fits.fz`。派生结果写入 `/data/processed/<night>/L4`，网站仍可通过 `/processed1/<night>/L4` 读取。既有 `/processed1` 归档继续用于历史和异常夜标记。详见 [v2 服务器运行说明](targeted_observing/docs/SERVER_V2_20261118.md)。
 - `known_asteroid` 的大依赖文件按服务器布局放在 `known_asteroid/` 下：
   - `astorb.dat`
   - `de432s.bsp`

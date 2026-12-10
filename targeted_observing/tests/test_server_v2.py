@@ -304,6 +304,26 @@ class V2Contracts(unittest.TestCase):
             ingest(c,['20261118'])
             self.assertEqual(states(c)['4722']['good_points'],0)
 
+    def test_history_keeps_archived_matches_until_the_current_root_has_its_own(self):
+        with tempfile.TemporaryDirectory() as folder:
+            c = self.config(folder)
+            current = Path(c['processed_root'])
+            archive = Path(folder)/'archive'
+            c['historical_processed_root'] = str(archive)
+            night = '20261118'
+            filename = 'OBJ_TJNL5_2630_0001_cat.fits'
+            for root in (archive, current):
+                catalog(root/night/'L2'/filename)
+                (root/night/'L4').mkdir()
+            matches = f'{night}_matched_asteroids.fits'
+            Table(dict(source_file=[filename], number=[4722], MagErr_PSF=[.02])).write(archive/night/'L4'/matches)
+            ingest(c)
+            self.assertEqual(states(c)['4722']['good_points'], 1)
+
+            Table(dict(source_file=[filename], number=[4722], MagErr_PSF=[.2])).write(current/night/'L4'/matches)
+            ingest(c)
+            self.assertEqual(states(c)['4722']['good_points'], 0)
+
     def test_unknown_export_uses_actual_midpoint_and_physical_filter(self):
         from heliolincrr.export_unknown_ades import load_detection_row
         with tempfile.TemporaryDirectory() as folder:

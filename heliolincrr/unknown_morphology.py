@@ -24,7 +24,8 @@ import tempfile
 import numpy as np
 from astropy.io import fits
 from astropy.table import Table
-from targeted_observing.catalog_names import catalog_path
+from targeted_observing.catalog_names import IMAGE_SUFFIXES, catalog_path, image_path
+from targeted_observing.l1_image import image_pixels, science_hdu
 from scipy.ndimage import map_coordinates, shift
 from scipy.optimize import least_squares
 from scipy.spatial import cKDTree
@@ -35,6 +36,7 @@ from heliolincrr.catalog_quality import FLAG_COLUMNS, clean_flags
 PRE_GAIA_ENGINE_SHA256 = "2ef22fb5bcee6b765d840d215494d817351a0ad1959b438abcfdc7ae04f1c773"
 PRE_QUALITY_ENGINE_SHA256 = "fd5d6df1c4804bb9ecde44d522f03e94edbe8c95d345d26332e90d6fbbf15aab"
 PRE_QUALITY_MASK_SHA256 = "e76cd0b11d959bd3031dbc0bc471477b70dc0668a9734c0fed3ce9f12d822ef6"
+PRE_FPACK_ENGINE_SHA256 = "57ea388aaf5c09c051fff2079f0d509aef71de344b700a0714510cf8939585e1"
 POLICY = {
     'version': 'serial-morphology-psf-20261011', 'min_observations': 3,
     'psf_candidate_selection': 'catalog_normal', 'acceptance': 'both_stages_normal',
@@ -106,7 +108,7 @@ def detection_keys(row: dict) -> list[tuple[str, int]]:
         raise ValueError('Inconsistent or fewer than three observations')
     if len(set(names)) != n or len(set(times)) != n or not np.isfinite(times).all():
         raise ValueError('Duplicate exposure/epoch or nonfinite epoch')
-    if any(Path(name).name != name or not name.endswith(('.fits','.fits.gz')) for name in names):
+    if any(Path(name).name != name or not name.endswith(IMAGE_SUFFIXES) for name in names):
         raise ValueError('Invalid image name')
     return list(zip(names, ids))
 
@@ -250,7 +252,7 @@ def fit_stamp(stamp, x_offset, y_offset, gain, template):
 
 def psf_frame(task) -> dict:
     root, night, image_name, objids = task
-    l1 = Path(root) / night / 'L1' / image_name
+    l1 = image_path(Path(root) / night / 'L1', image_name)
     l2 = catalog_path(root,night,image_name)
     inputs = [signature(p) for p in (l1, l2)]
     output = {str(oid): {'psf_status': 'unavailable', 'psf_bad': None} for oid in objids}
@@ -262,8 +264,9 @@ def psf_frame(task) -> dict:
         nearest = np.zeros(len(table))
         nearest[finite_xy] = cKDTree(xy[finite_xy]).query(xy[finite_xy], k=2)[0][:, 1]
         with fits.open(l1, memmap=False) as hdus:
-            data, header = hdus[1].data, hdus[1].header
-            height, width = data.shape
+            image = science_hdu(hdus)
+            data, header = image_pixels(image), image.header
+            height, width = image.shape
             quality = clean_flags(table)
             good = (quality & (numeric(table, 'Class_ANN') > .95)
                     & (numeric(table, 'Mag_PSF') > 14) & (numeric(table, 'Mag_PSF') < 17.5)
@@ -361,7 +364,7 @@ def read_current_report(night: str, processed_root: Path) -> dict:
     paths = paths_for(night, processed_root)
     report = json.loads(paths['report'].read_text())
     gaia = report.get('gaia')
-    engines = {digest(Path(__file__).read_bytes())}
+    engines = {digest(Path(__file__).read_bytes()), PRE_FPACK_ENGINE_SHA256}
     if report.get('quality') is None:
         engines.add(PRE_QUALITY_ENGINE_SHA256)
     if gaia is None:

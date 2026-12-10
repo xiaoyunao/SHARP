@@ -54,9 +54,9 @@ def plot_history(config, footprints):
     source=[]
     if path.exists():
         with closing(sqlite3.connect('file:'+str(path)+'?mode=ro',uri=True)) as db:
-            from .server_quality import exclusion
+            from .server_quality import configured_exclusion
             exposures=db.execute('SELECT ra,dec,night FROM exposures').fetchall()
-            excluded={night for night in {r[2] for r in exposures} if exclusion(config['processed_root'],night)}
+            excluded={night for night in {r[2] for r in exposures} if configured_exclusion(config,night)}
             source=[(ra,dec) for ra,dec,night in exposures if night not in excluded]
     if source:
         coords=np.asarray(source,dtype=float)

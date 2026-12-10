@@ -54,12 +54,12 @@ def latest_exposure(images):
 
 def readiness(night, config, now=None):
     """Evaluate a poll using the prior persisted raw snapshot, without writing state."""
-    from .server_quality import exclusion
+    from .server_quality import configured_exclusion
 
     now = now or datetime.now(TZ)
     result = dict(night=night, ready=False)
     processed = Path(config['processed_root'])/night
-    invalid = exclusion(config['processed_root'], night)
+    invalid = configured_exclusion(config, night)
     if invalid:
         return {**result, 'status': 'excluded_invalid_night', 'reason': invalid['reason']}
     morning = datetime.strptime(night, '%Y%m%d').date()+timedelta(days=1)

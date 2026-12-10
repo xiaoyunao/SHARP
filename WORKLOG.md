@@ -1,5 +1,12 @@
 # WORKLOG
 
+## 2026-12-10
+
+- 核查 12/01–10 全部正式排程及归档 TXT，12/09 于 15:50:57 补发，12/10 于 12:00:36 发布 412 帧。12/01–03 的 known/unknown 已完成，12/05–09 无科学原图或 L2。12/04 确认 212 张科学 raw、208 份合格 L2，逐帧对应 208 张压缩 L1。另四张 `OBJ_YSO_ORI_g_0284`–`0287` 的上游测光日志均报缺正式 `.fits.fz`，L2 未生成。11/27–30 有 374/281/336/352 张原图，两个处理根均无科学 L1/L2。
+- 17:10 在 smtgpu 原子切换 `v2/config.json` 和 13 份生产源，原版和 SHA 在 `/pipeline/xiaoyunao/v2/runtime/repair_audit/processed_ceph_20261210T171008/`。新根 `/data/processed`，原图 `/raw1`，旧历史 `/processed1`；网站旧 L4 入口以链接兼容。已知动图和未知 PSF/动图按曝光名解析 `.fits.fz`，直接读取科学 HDU 的像素切片。MPC hold 保留。
+- 关键验证包括两端 `py_compile`、89 项本地回归、生产目录图像 HDU 检查、隔离从 12/03 实拍 `.fits.fz` 生成并回读两类 GIF、2 个实拍 PSF 正例及旧夜形态报告校验。正式 `enqueue_processing` 提交 Slurm 3286，4 worker、32 GiB cgroup 硬上限，观测到最高约 21.4 GiB。
+- 17:27:36 补跑完成。208 份共同输入、零拒绝，known 2,652 条/530 对象，unknown 初选 23 条、11 条进入复核包（34 次测量）。回读五张已知 PNG、五个已知 GIF、23 个未知 GIF 和 21 成员 tar。网站现用读取器通过旧 L4 链接读到 11 个候选，等待人工复核 CSV。校验 38 份保护文件、cron 和部署源 SHA。12/04 的 208 条曝光已写入排程历史，隔离验证 12/11 草稿 413 帧、几何检查通过。11/27–30 仍由分钟任务等待上游 L1/L2。
+
 ## 2026-12-07
 
 - W50 星历周维护完成（15:33:31 北京时间）。固定 smtgpu ED25519 指纹经 EasyTier 登录，正式根仍为 `/pipeline/xiaoyunao`→Ceph。10:20 自动更新 3184 因 Lowell `Incomplete download` 于 10:22 失败；`queue.json` 为旧提交回执，squeue 无活动参考更新/SHARP 科学作业，未重复提交下载作业。

@@ -21,6 +21,8 @@ from astropy.table import Table
 from astropy.visualization import ZScaleInterval
 from astropy.wcs import FITSFixedWarning, WCS
 from PIL import Image
+from targeted_observing.catalog_names import image_path as l1_path
+from targeted_observing.l1_image import image_pixels, science_hdu
 
 
 plt.rcParams["font.family"] = "DejaVu Serif"
@@ -134,7 +136,7 @@ def parse_unknown_catalog(
                     "tracklet_id": "",
                     "endpoint": idx + 1,
                     "image_name": image_name,
-                    "image_path": str(processed_root / night / "L1" / image_name),
+                    "image_path": str(l1_path(processed_root / night / "L1", image_name)),
                     "objID": objids[idx] if idx < len(objids) else -1,
                     "mjd": mjds[idx] if idx < len(mjds) else np.nan,
                     "ra_deg": ras[idx] if idx < len(ras) else np.nan,
@@ -174,11 +176,11 @@ def build_gifs(
                 missing_files += 1
                 continue
             with fits.open(image_path, memmap=False) as hdul:
-                data = hdul[1].data.astype(float)
-                wcs = WCS(hdul[1].header)
+                image = science_hdu(hdul)
+                wcs = WCS(image.header)
                 center_pix = wcs.all_world2pix(center_world, 1)[0]
                 marker_pix = wcs.all_world2pix(np.array([[row["ra_deg"], row["dec_deg"]]], dtype=float), 1)[0]
-            cutout, x_left, y_bottom = extract_cutout(data, float(center_pix[0]), float(center_pix[1]), gif_size)
+                cutout, x_left, y_bottom = extract_cutout(image_pixels(image), *center_pix, gif_size)
             valid = np.isfinite(cutout)
             vmin, vmax = ZScaleInterval().get_limits(cutout[valid]) if np.any(valid) else (0.0, 1.0)
             fig, ax = plt.subplots(figsize=(4.4, 4.4), facecolor="black")

@@ -28,6 +28,12 @@ def runtime(config):
     return Path(config['base'])/'v2/runtime'
 
 
+def processed_roots(config):
+    """Current production first, then the optional read-only archive."""
+    return tuple(dict.fromkeys(Path(config[key]) for key in ('processed_root', 'historical_processed_root')
+                               if config.get(key)))
+
+
 def observing_night(when):
     when = when.astimezone(TZ)
     if when.hour < 12:

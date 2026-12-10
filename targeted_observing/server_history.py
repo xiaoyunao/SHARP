@@ -11,7 +11,8 @@ import numpy as np
 from astropy.table import Table
 
 from .catalog import BASE
-from .server_common import runtime, write_json, utc_now, atomic_write
+from .server_common import runtime, write_json, utc_now, atomic_write, processed_roots
+from .server_quality import configured_exclusion, purge_ledger
 from .science_manifest import inspect
 
 
@@ -29,27 +30,32 @@ def connect(config):
         PRIMARY KEY(uid,object_id));
       CREATE TABLE IF NOT EXISTS ingested (night TEXT PRIMARY KEY, signature TEXT);
     ''')
-    from .server_quality import purge_ledger
-    purge_ledger(db,config['processed_root'])
+    purge_ledger(db,config)
     return db
 
 
 def ingest(config, nights=None):
     """Read actual L2 and known detections; never add planned observations."""
-    root = Path(config['processed_root'])
+    roots = processed_roots(config)
     if nights is None:
-        nights = [p.name for p in root.iterdir() if p.is_dir() and p.name.isdigit()
-                  and len(p.name)==8 and p.name >= config['history_start']]
+        nights = {p.name for root in roots if root.is_dir() for p in root.iterdir()
+                  if p.is_dir() and p.name.isdigit() and len(p.name)==8 and p.name >= config['history_start']}
     db = connect(config); updated = []
     for night in sorted(nights):
-        from .server_quality import exclusion
-        if exclusion(root,night):
+        if configured_exclusion(config,night):
             updated.append(dict(night=night,status='excluded_invalid_night'))
             continue
-        l2 = root/night/'L2'
-        if not l2.is_dir(): continue
-        files = sorted(p for p in l2.iterdir() if p.name.endswith(('.fits','.fits.gz')))
-        matched = root/night/'L4'/f'{night}_matched_asteroids.fits'
+        sources = []
+        for root in roots:
+            l2 = root/night/'L2'
+            if not l2.is_dir(): continue
+            files = sorted(p for p in l2.iterdir() if p.is_file() and p.name.endswith(('.fits','.fits.gz')))
+            if files:
+                sources.append((files, root/night/'L4'/f'{night}_matched_asteroids.fits'))
+        if not sources: continue
+        # Keep the matched historical measurements through the upstream-only
+        # copy of a night. Use the current root once its own matches exist.
+        files, matched = next((item for item in sources if item[1].is_file()), sources[0])
         signature = str([(p.name,p.stat().st_size,p.stat().st_mtime_ns) for p in files]
                         +[(str(matched),matched.stat().st_mtime_ns if matched.exists() else 0)])
         previous = db.execute('SELECT signature FROM ingested WHERE night=?',(night,)).fetchone()
