@@ -1,5 +1,13 @@
 # WORKLOG
 
+## 2026-12-14
+
+- W51 星历周维护完成，服务器于北京时间 11:21:21 写入 `completed_week=2026-W51`。恢复 git/status/branch/fetch/log、WORKLOG/PLAN；专用分支 ahead 54/behind 0，保留原有未提交记录及 outputs。固定 smtgpu ED25519 指纹经 EasyTier 登录，正式根 `/pipeline/xiaoyunao`→`/data/pipeline/xiaoyunao`。
+- 10:20 自动作业 3854 因 Lowell `Incomplete download` 于 10:21:53 失败，旧 W50 安装 SHA 仍一致；queue.json 是历史提交回执，squeue 无活动参考更新或 SHARP 科学作业。执行本地 `python -u -m targeted_observing.reference_update --local-relay`，Lowell/IERS 官方下载、SHA 中转校验、服务器原生解析并原子安装，未重复入队。SSH 状态查询数次超时，中转最终正常完成。
+- 结果：ASTORB 1,600,142 条，实装 SHA `1783e76bec742ed9eedf85f6589f622f9e4b4e2e89fc77a386eae3f73cdb966a`；IERS SHA `74671baa82f08f085e122d98692ffd94e716f3329aef1d7187bb755d9ed77a7d`，末 MJD 61756、预报龄约 3.140 天，覆盖未来 40 天验证通过。
+- 独立验收：两份实装重算 SHA 与 status/周凭证一致；previous 恰为两份 W50 文件且 SHA 对应；远端无 `.relay_`/`.staging_`/`bundle_` 残留，本地下载/中转临时目录自动清理；`enqueue` 返回 `already_updated_this_week`。同更新入口限额探针实测 `memory.max=12884901888`，未捕获实际更新峰值。可用内存约 81 GiB，Slurm AllocMem 10 GiB，Linger=yes。
+- 保护校验：cron、配置、MPC hold、固定 JPL 内核和更新模块 SHA 均未改变；未手动运行 scheduler、重算科学夜或改动冻结 TJN。仅补充 WORKLOG/PLAN 并提交本轮记录。下一步按周检查 completed_week/活动作业，官方源失败再中转；当前无待人工恢复项。
+
 ## 2026-12-10
 
 - 核查 12/01–10 全部正式排程及归档 TXT，12/09 于 15:50:57 补发，12/10 于 12:00:36 发布 412 帧。12/01–03 的 known/unknown 已完成，12/05–09 无科学原图或 L2。12/04 确认 212 张科学 raw、208 份合格 L2，逐帧对应 208 张压缩 L1。另四张 `OBJ_YSO_ORI_g_0284`–`0287` 的上游测光日志均报缺正式 `.fits.fz`，L2 未生成。11/27–30 有 374/281/336/352 张原图，两个处理根均无科学 L1/L2。

@@ -1,5 +1,11 @@
 # PLAN
 
+## W51 星历周维护已验收（2026-12-14）
+
+- 目标完成：北京时间 11:21:21 经本地官方下载中转、服务器原生校验后原子安装，`completed_week=2026-W51`。ASTORB 1,600,142 条；IERS 末 MJD 61756、预报龄约 3.140 天，未来 40 天覆盖通过。实装 SHA 与 status/周凭证独立复核一致，previous 仅两份 W50 文件，临时包已清，防重复入口返回 `already_updated_this_week`。
+- 异常已恢复：10:20 自动作业 3854 的 Lowell 下载不完整，SSH 中转期间状态查询间歇超时，最终安装和清理成功。12 GiB 同入口硬限额探针通过，未捕获更新峰值；更新前后无活动 SHARP 科学作业。cron、配置、MPC hold、固定 JPL SHA 未变，冻结 TJN 保留。
+- 下一步：下周按北京时间 ISO 周核对 status/queue/squeue；本周成功则只验安装，已有作业跟进，尚未尝试且空闲才 enqueue，服务器官方源失败再 local-relay；科学结束后切换并保留一份上一版。当前无需用户操作。
+
 ## SHARP 科学处理路径切换（2026-12-10）
 
 - smtgpu 正式读 `/data/processed/<night>/L2` 和 `L1/*.fits.fz`，在同夜 `L4` 写结果。旧历史和异常夜标记兼读 `/processed1`，网站仍从旧 L4 入口访问。每日 12:00 排程和分钟 tick 已核对。
