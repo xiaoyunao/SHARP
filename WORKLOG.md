@@ -1,5 +1,11 @@
 # WORKLOG
 
+## 2026-12-16
+
+- 经 EasyTier SSH 只读盘点 20261101–20261216 两个 YSO 固定场。按曝光名对照 raw、Ceph 和旧归档 L1/L2 与 39 份正式排程 TXT。11/11–12 的 205 张无波段后缀原图以 FITS FILTER 分类，12/02 两处理根按曝光去重。
+- 常规夜 ORI 13 夜、1577 raw、1573 配齐 L1/L2；CYG 2 夜、221 raw、219 配齐。11/17 的 210 份原图用 EXPSTA 识别出 138 份错放的 11/13 曝光及 72 份真正 11/17 曝光，后者按曝光名均无对应 L1/L2。异常夜在清单单列。
+- 验收：逐帧键去重、汇总和六个常规缺档回读。交付在 `outputs/yso_inventory_20261216/`。如后续使用 11/17 数据，按曝光时间和产物逐帧复核。
+
 ## 2026-12-14
 
 - W51 星历周维护完成，服务器于北京时间 11:21:21 写入 `completed_week=2026-W51`。恢复 git/status/branch/fetch/log、WORKLOG/PLAN；专用分支 ahead 54/behind 0，保留原有未提交记录及 outputs。固定 smtgpu ED25519 指纹经 EasyTier 登录，正式根 `/pipeline/xiaoyunao`→`/data/pipeline/xiaoyunao`。
