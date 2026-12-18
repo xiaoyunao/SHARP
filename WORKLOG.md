@@ -1,5 +1,11 @@
 # WORKLOG
 
+## 2026-12-18
+
+- 全年周期拟合。核对迁移对话，在 smtgpu 用 extract.py 读取 /processed1/2025 与 /processed1 的 172 个目录夜。原先单根少 40 个 2025 目录夜，修正后 825431 行与缓存核对通过。
+- period_analysis/annual_20261218 内 prepare.py、search.py --check、4 进程 MemoryMax 6 GiB 全年拟合、render.py、references.py。年度 797887 关联补齐 ISO 两标记，855 个目标 52271 点。339 个优先，91 个竞争峰差至少 10，其中 30 个 SBDB 未列。
+- 验证网格与直接最小二乘一致，本地与服务器首目标一致，100 张 PNG 全部解码、首图目视，总表身份唯一且查询全部完成。待原图、独立测光及文献复核，未确认新周期。
+
 ## 2026-11-28
 
 - task: 按用户要求寻找 period_delivery_20261127，研究并离线移植光变拟合，评估 SHARP 年度新周期候选；与既有论文数字/生产处理隔离。

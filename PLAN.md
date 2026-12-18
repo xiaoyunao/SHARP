@@ -1,5 +1,10 @@
 # PLAN
 
+## 2026-12-18 全年周期筛查完成
+
+- 服务器已恢复，年度结果见 paper_revision_20261115/period_analysis/annual_20261218/periods.csv。855 行和前 100 个 PNG 已核对。下方 11 月等待连接的记录已过期。
+- 下一步优先复核 priority 为真、delta_bic_next ≥ 10、sbdb_lookup 为 unlisted 的 30 个目标。检查比较星和原图、跨季解与倍周期并核对 LCDB 和原论文后再评估首次测量。
+
 ## 当前任务：年度光变周期移植（2026-11-28）
 
 - 独立目录 paper_revision_20261115/period_analysis/ 已完成离线移植、97目标数值等价验证、520目标盲搜和16目标重点复核；入口 RESULTS_20261128.md。当前确认新周期为0，16个仅是SBDB未列周期的复核候选，247639留一夜失败已降级。
