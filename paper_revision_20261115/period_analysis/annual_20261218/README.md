@@ -1,6 +1,6 @@
 # SHARP 第一年度光变周期候选
 
-[全年总表](periods.csv) 按拟合质量排序，每个目标一行。前 100 行的 png 列指向 [GOTTA 风格单目标图](png/)。全部结果均为候选。使用本目录的 Python 脚本和 [逐点输入](points.parquet) 可以重建结果。
+[全年总表](periods.csv) 按拟合质量排序，每个目标一行。[复核后的 56 个目标与原 30 个目标的拼图](review339/README.md) 单独提供。全部结果均为候选。使用本目录的 Python 脚本和 [逐点输入](points.parquet) 可以重建结果。
 
 ## 观测范围和筛选
 
@@ -14,7 +14,6 @@
 - 用冻结 ASTORB 根数和 Astropy 内置地球星历迭代近似地心光行时，emit 为 TDB MJD。每个试频联合拟合每夜亮度常数，吸收跨夜慢变，误差加 0.03 mag 底噪。未做比较星差分测光或原图逐点检查。夜常数会削弱长周期约束，跨季光变形态也可能变化。
 - cv_ratio 为留一夜条件 RMS 除以该夜常数模型 RMS。用全数据选峰后，在训练夜局部重新拟合频率，测试夜只拟合常数。4 个目标无可用留出夜，相关字段留空。delta_bic_next 为另一峰与首选峰的 BIC 差，delta_bic_null 为夜常数模型相对首选峰的 BIC 差。
 - 本次自行选用的优先复核条件为非边界解，留出夜比例至少 80%，cv_ratio 小于 0.8，delta_bic_null 大于 25，最大相位空隙小于 0.2，峰峰振幅与 RMS 比大于 3，Aper3 和 Aper5 相对 Aper4 的谐波系数偏差均小于 35%。339 个通过，516 个保留弱信号或多解标记。组内 score 综合留出误差改善、检验夜占比、相位覆盖、候选峰差距和孔径一致性，公式见 render.py。排名反映拟合表现，不代表自转周期唯一的概率。前 100 个中有 29 个的竞争峰 BIC 差小于 10。
-- 图按 GOTTA bf7b2ff 的 plot_paper_lightcurves.py 单面板适配，横轴为一个周期，颜色按物理夜循环，误差棒用原测量误差，纵轴扣除拟合夜常数，黑线为拟合曲线。只输出 400 dpi PNG。
 - 排名固定后查 [JPL SBDB](https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html) 的 rot_per。389 个已有记录，466 个未列，查询无失败。339 个优先目标里有 91 个满足 delta_bic_next ≥ 10，其中 30 个未列。可按 priority、delta_bic_next 和 sbdb_lookup 筛选。仍需查 LCDB、原论文、图像及独立测光才能确认新周期。
 
 ## 复现
