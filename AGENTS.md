@@ -10,9 +10,9 @@
 - `/processed1` 保留旧夜归档及整夜异常标记。新完成夜在 `/processed1/<night>/L4` 提供指向新 L4 的链接，供网站读取既有路径。历史 L4 目录保留原位。
 - 12:00 列表、分钟巡检和 Slurm 单夜串行沿用原调度。11/27–30 仍等待稳定 L1/L2，由既有积压名单继续巡检。
 
-## 临时默认服务器连接（2026-12-01）
+## 临时默认服务器连接（2026-12-19）
 
-- 本机连接兴隆服务器时，暂用 EasyTier 的 `smtpipeline@100.100.1.93:22`，主机为 `smtgpu`。本约定覆盖下方原 `smtdata` 连接及全局公网入口。
+- 本机连接兴隆服务器时，暂用 EasyTier 的 `smtpipeline@100.100.1.94:22`，主机为 `smtgpu`，山上内网地址为 `192.168.160.94`。本约定覆盖下方原 `smtdata` 连接及全局公网入口。
 - `smtgpu` 的 ED25519 主机指纹为 `SHA256:Ss8fRvsvTqOQnAOVr+4THX30ISENMELNuMm/JEG/x/s`。使用临时 `known_hosts` 固定这枚指纹并开启严格校验，命令见 [README](README.md#临时连接-smtgpu)。
 - SHARP 的迁移路径和当前启用范围见下节。
 

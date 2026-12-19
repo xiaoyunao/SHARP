@@ -24,7 +24,7 @@
 
 ### 临时连接 smtgpu
 
-自 2026-12-01 起，暂通过 EasyTier 登录 `smtgpu`，地址 `100.100.1.93:22`，账号 `smtpipeline`。已在本机验证密钥登录成功。ED25519 主机指纹为 `SHA256:Ss8fRvsvTqOQnAOVr+4THX30ISENMELNuMm/JEG/x/s`。
+自 2026-12-19 起，暂通过 EasyTier 登录 `smtgpu`，地址 `100.100.1.94:22`，山上内网地址 `192.168.160.94`，账号 `smtpipeline`。已在本机验证密钥登录成功。ED25519 主机指纹为 `SHA256:Ss8fRvsvTqOQnAOVr+4THX30ISENMELNuMm/JEG/x/s`。
 
 在本机终端运行以下命令。连接前会比对指纹，SSH 严格校验使用本次创建的临时 `known_hosts`，退出时清理该文件。
 
@@ -32,16 +32,16 @@
 sharp_smtgpu_ssh() (
   sharp_gpu_keys=$(mktemp -t sharp-smtgpu-hosts) || exit 1
   trap 'unlink "$sharp_gpu_keys"' EXIT
-  ssh-keyscan -T 5 -p 22 -t ed25519 100.100.1.93 >"$sharp_gpu_keys" 2>/dev/null || exit 1
+  ssh-keyscan -T 5 -p 22 -t ed25519 100.100.1.94 >"$sharp_gpu_keys" 2>/dev/null || exit 1
   sharp_gpu_fingerprint=$(ssh-keygen -lf "$sharp_gpu_keys" | awk 'NF {print $2}')
   if [ "$sharp_gpu_fingerprint" != 'SHA256:Ss8fRvsvTqOQnAOVr+4THX30ISENMELNuMm/JEG/x/s' ]; then
     printf '%s\n' 'smtgpu SSH 主机指纹校验失败。' >&2
     exit 1
   fi
   ssh -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o ConnectTimeout=8 \
-    -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=100.100.1.93 \
+    -o HostKeyAlgorithms=ssh-ed25519 -o HostKeyAlias=100.100.1.94 \
     -o "UserKnownHostsFile=$sharp_gpu_keys" -o GlobalKnownHostsFile=/dev/null \
-    -p 22 smtpipeline@100.100.1.93 "$@"
+    -p 22 smtpipeline@100.100.1.94 "$@"
 )
 sharp_smtgpu_ssh
 ```
