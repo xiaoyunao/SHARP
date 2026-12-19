@@ -1,0 +1,50 @@
+{
+  "150": {
+    "width": 2212,
+    "height": 1093,
+    "changed": 1135795,
+    "outside": 0,
+    "nominal_clip": [
+      0,
+      3,
+      1083,
+      1089
+    ],
+    "rendered_support": [
+      0,
+      3,
+      1083,
+      1088
+    ],
+    "bounds": [
+      0,
+      3,
+      1083,
+      1088
+    ]
+  },
+  "300": {
+    "width": 4424,
+    "height": 2185,
+    "changed": 4555086,
+    "outside": 0,
+    "nominal_clip": [
+      0,
+      7,
+      2166,
+      2177
+    ],
+    "rendered_support": [
+      0,
+      7,
+      2166,
+      2176
+    ],
+    "bounds": [
+      0,
+      7,
+      2166,
+      2176
+    ]
+  }
+}

@@ -1,5 +1,10 @@
 # WORKLOG
 
+## 2026-12-19
+
+- 年度 PASP 复核。由 c75eb3c6 开分支，新增 paper_followup_20261219，原稿、生产与光变不动。核查 smtgpu、年度目录与 c8dbfbbf，运行 annual.py、pairs.py、replay.py、orbits.py、ephem.py、propagate.py、figure1.py、diagnostics.py 及配套验证。先导按场名取三帧会混入额外访问，改从站端星表按 0.5° 重建实际组。2,131 组、22,458 个目标夜全部复现基准。315 个新增链通过独立短弧复算。
+- 核对 114 条、354 点，(282917) 同夜位于 1.5″ 两侧，36 条待定中另有 3 条疑似已知、1 条亮源近邻。原始恒星时与沿运动残差 1 月 4–5 日同步跳变。图 1 左侧背景已扣，150/300 dpi 图外差异 0。Tectonic 四页英文补充稿，compileall 与 verify.py 通过。2026 旧 L1/L2 未挂载，剩余形态、独立校时和历史轨道公开时点未定。下一步见 PLAN。
+
 ## 2026-12-18
 
 - 复核 339 个目标及 91、30 子集。review339 运行 refit.py、catalogs.py、mp3c.py、triage.py、draw.py。早期脚本 select.py 遮蔽标准库已改名。每次去夜全频段搜索，LCDB 四表、DAMIT、2026 全部及部分解、两项巡天和 MP3C 交叉核查。原 30 个有 23 个已知，5 个保留光变候选。合并表 56 行，首测自转周期未确认。

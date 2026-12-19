@@ -1,0 +1,17 @@
+auto_screen,replay_status,historical_group,tracks,points
+not_screened,missing_full_catalog,identified_comet,22,71
+not_screened,missing_full_catalog,identified_natural_satellite,12,36
+not_screened,missing_full_catalog,identity_pending,4,12
+not_screened,pass,identified_comet,3,9
+not_screened,pass,identified_minor_planet,2,6
+not_screened,pass,identified_natural_satellite,8,24
+not_screened,pass,identity_pending,1,3
+not_screened,reject,identified_comet,1,3
+not_screened,review,identified_comet,1,3
+not_screened,review,identified_natural_satellite,1,3
+not_screened,review,identity_pending,3,9
+pass,missing_full_catalog,identified_comet,2,6
+pass,missing_full_catalog,identified_minor_planet,3,10
+pass,missing_full_catalog,identity_pending,13,42
+reject,missing_full_catalog,morphology_reject,23,70
+review,missing_full_catalog,identity_pending,15,47

@@ -1,0 +1,25 @@
+{
+  "frames": 53398,
+  "physical_nights": 168,
+  "misfiled": 105,
+  "june5": 2,
+  "directories_without_link_rows": [
+    "20251201",
+    "20260128",
+    "20260224",
+    "20260412",
+    "20260605",
+    "20260617"
+  ],
+  "ambiguous_keys": 19,
+  "eligible": 151222,
+  "objects": 40734,
+  "nights": 165,
+  "strict": 112029,
+  "fit": 112029,
+  "good": 112029,
+  "multi_pure_links": 6038,
+  "delta_gc_max": 2.4208907518641354e-06,
+  "gc_membership_changes": 0,
+  "duplicate_object_frames": 17
+}

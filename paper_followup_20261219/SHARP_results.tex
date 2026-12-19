@@ -1,0 +1,72 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.95in,headheight=14pt]{geometry}
+\usepackage{graphicx,booktabs,amsmath,xcolor}
+\definecolor{ink}{HTML}{163E56}
+\definecolor{quiet}{HTML}{47647A}
+\makeatletter
+\def\ps@survey{%
+\def\@oddhead{\textcolor{ink}{\small\bfseries SHARP \quad FIRST-YEAR OBSERVATIONS}\hfil\textcolor{quiet}{\small Research note \quad 19 December 2026}}
+\def\@oddfoot{\textcolor{quiet}{\small Draft text for the survey paper}\hfil\textcolor{quiet}{\small\thepage}}
+\let\@evenhead\@oddhead\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{survey}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\newcommand{\as}{^{\prime\prime}}
+\newcommand{\rate}{\arcsecunit\,{\rm h}^{-1}}
+\newcommand{\arcsecunit}{^{\prime\prime}}
+\newcommand{\heading}[2]{{\color{quiet}\small\bfseries #1}\par{\color{ink}\LARGE\bfseries #2}\par}
+\newcommand{\chart}[3]{\par\smallskip\centerline{\includegraphics[width=#1\linewidth]{figures/#2.pdf}}\par{\small\color{quiet}#3\par}}
+\begin{document}
+\heading{01 \quad CONDITIONAL RECOVERY}{How far must an asteroid move between visits?}
+For a body moving at $3\rate$, two exposures separated by 32 minutes sample positions only $1.6\as$ apart. This displacement is smaller than the radius used to reject stationary sources. We tested whether the sharp decline in recovery at low apparent rates persisted when faster objects shared the same observing conditions.
+
+We counted an object once per observing night if it was detected within $1.5\as$ of its predicted position in at least three exposures and its predicted motion was $3$--$63\rate$. A successful link contained detections in at least three exposures, all uniquely associated with the same object. We evaluated the links before the removal of known objects. Of 151,222 eligible object-nights, 112,029 met this criterion (74.1\%). This fraction is conditional on catalog detection.
+
+For the matched comparison we required exactly three detections and a median calibrated aperture magnitude of $10\le W<21$. For each slow object ($3\le\mu<10\rate$), we averaged the outcomes of all faster controls ($10\le\mu<40\rate$) within 0.25 mag. We then gave each slow object-night equal weight. Matching the first and last exposures yielded 4,833 of 8,044 slow object-nights. Requiring the same middle exposure retained 4,813.
+
+\chart{.91}{paired_recovery}{\textbf{Figure A.} Numbers above the curves count slow object-nights. Vertical bars show 95\% percentile intervals for the paired difference from 10,000 resamples of observing nights. Half the end-to-end displacement describes the average step. Individual steps may differ.}
+For mean steps below $2\as$, 11 of 315 slow object-nights linked (3.5\%), compared with a weighted 71.9\% among controls on identical triplets. The difference was $-68.4$ percentage points (95\% interval $-77.7$ to $-58.3$). At steps of at least $5\as$, the difference narrowed to $-2.5$ points ($-5.2$ to $+0.6$).
+\newpage
+\heading{02 \quad CONTROLLED REPLAY}{Stationary-source rejection removes slow movers}
+We repeated the search on 2,131 complete three-exposure groups from 126 nights. These groups contained 7,523 of the 8,044 slow object-nights. We held all detections in the archived Gaia-masked fields fixed, varied the stationary-source radius and the lower limit on pairwise speed, and used known identities only to score the resulting chains. The original settings reproduced all 22,458 object-night outcomes in the replay sample.
+
+Of the 311 matched object-nights with mean steps below $2\as$ available for replay, 11 linked. In 244 cases, the stationary-source filter associated a moving detection with a detection of the same asteroid in the reference exposure. Of the remaining failures, 24 lacked a detection in the input catalogs, nine failed to form both adjacent pairs, and 23 failed the linear consistency test.
+
+\chart{.90}{ablation}{\textbf{Figure B.} Left, recovered object-nights in the $3$--$5\rate$ bin ($N=1,529$). Right, all linear chains before orbit confirmation in the same fields. Each additional eligible chain was checked with the original short-arc model.}
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Radius & Speed floor & $3$--$5\rate$ & All eligible & All chains & Shifted\\
+\midrule
+$2\as$ & $3\rate$ & 638 & 17,153 & 20,561 & 71\\
+$2\as$ & $1\rate$ & 660 & 17,175 & 20,618 & 71\\
+$1\as$ & $3\rate$ & 810 & 17,363 & 20,857 & 76\\
+$1\as$ & $1\rate$ & 899 & 17,453 & 21,538 & 76\\
+Off & $3\rate$ & 813 & 17,374 & 21,044 & 148\\
+Off & $1\rate$ & 906 & 17,468 & 23,141 & 148\\
+\bottomrule
+\end{tabular}
+\end{center}
+Reducing the radius alone recovered 172 additional slow object-nights in the lowest speed bin. Reducing the speed floor alone recovered 22. Changing both recovered 261, exceeding the sum of the two isolated gains by 67. Shifting the middle catalog by $120\as$ in declination provided a check on accidental alignments. It cannot measure the full contamination from coherent stationary residuals. The $1\as$ radius merits further testing with the original speed floor.
+\newpage
+\heading{03 \quad ASTROMETRIC SYSTEMATICS}{A change in the timing residual in early January}
+On 2026 January 3 the median east and north residuals of 624 associations were $+0.449\as$ and $+0.191\as$. Among the 489 measurements with a same-night motion vector, the median residual projected along the motion was $+0.502\as$, compared with $+0.019\as$ perpendicular to it. A timing offset would produce an along-track displacement proportional to the angular speed.
+
+We compared two diagnostics. The first converts the along-track residual to an equivalent delay by dividing by the predicted angular speed, using objects moving at 10--63 arcsec per hour. The second compares the recorded local sidereal time with the apparent sidereal time calculated for Xinglong at the stated exposure start. Both quantities changed abruptly between January 4 and 5.
+\chart{.94}{clock_diagnostic}{\textbf{Figure C.} Nightly medians. The vertical line marks January 5. The sidereal-time sample contains 1,634 raw headers over 168 nights. The two estimates can share instrumental timing errors.}
+As a sensitivity test, we referenced the sidereal-time residuals to their January 5--25 median and shifted the predictions linearly along the measured sequence of predicted positions. On January 3 this trial shift was $+30.5$ s. For 370 detections from the wider $1.5\as$ match sample with speeds of 3--63 arcsec per hour, the median separation fell from $0.490\as$ to $0.214\as$. An absolute time correction requires independent clock records.
+
+The slow-motion deficit persisted on both sides of the change. Below $2\as$ per step, two of 89 slow object-nights linked through January 4, compared with 63.3\% for their matched controls. From January 5 onward the corresponding fractions were nine of 226 and 75.3\%.
+\newpage
+\heading{04 \quad INTERPRETATION}{What the unmatched tracks can establish}
+Of 8,032 automatically selected tracks, 5,746 had evidence of a completed review and 114 had a positive decision. Of these 114 tracks, 23 failed a subsequent morphology screen. A comparison with Minor Planet Center records at station 327 associated 29 tracks with 12 comets, 21 with seven natural satellites, and five with four asteroids. Thirty-six tracks comprising 113 measurements remained without a full-track identification in that comparison.
+
+\textbf{A threshold crossing within one night.} On 2026 September 1, the three early detections of (282917) lay $1.529$--$1.637\as$ from the positions calculated with the frozen orbital catalog. Six later detections in the neighboring field lay $1.433$--$1.495\as$ from their predictions. The $1.5\as$ criterion therefore separated the two groups. The later detections also failed the independent strict-link test. Catalog association and recovery of a complete moving track measure different steps.
+
+\textbf{Additional identifications to test.} Updated predictions for (8108) agree to within $0.21\as$ with nine positions on October 29 and November 10. Three October 13 positions agree with (101) to within $0.80\as$. We set those three tracks aside as probable known objects. Another track lies about $3\as$ from the predicted path of (1317) and requires an image check. The remaining 32 tracks include ten that passed the historical morphology tests, 14 requiring additional review, and eight without a historical screening result. These counts describe records at different stages of review. No discovery rate follows from them.
+
+\textbf{Morphology.} After removing known objects, we compared each detection with nearby stellar profiles. We flagged a detection if its width exceeded 1.5 times the local median and its stellarity index was below 0.1. For tracks passing this test, we compared fixed and variable-width empirical point-spread functions. We required a width ratio above 1.3 and an improvement of at least nine in $\chi^2$ to flag a detection. At either stage a track failed if at least two thirds of its detections were flagged. We retained an indeterminate outcome whenever missing measurements could alter the decision.
+
+\textbf{Limits of the comparison.} The 2,286 tracks lacking a documented review outcome remain unclassified. Current orbits may incorporate the survey observations themselves. A close match to a modern ephemeris alone cannot establish when an adequate orbit first became available.
+\end{document}
