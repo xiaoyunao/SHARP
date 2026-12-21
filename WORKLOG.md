@@ -1,5 +1,13 @@
 # WORKLOG
 
+## 2026-12-21
+
+- W52 星历周维护完成，服务器于北京时间 11:15:29 写入 `completed_week=2026-W52`。恢复 git/status/branch/fetch/log、WORKLOG/PLAN；专用分支 ahead 60/behind 0。依 12/19 最新 AGENTS/README 使用 EasyTier `100.100.1.94:22`（utun13），临时 known_hosts 固定批准的 smtgpu ED25519 指纹，确认正式根 `/pipeline/xiaoyunao`→Ceph `/data/pipeline/xiaoyunao`。
+- 自动更新 Slurm 4 于 10:22:13 因 Lowell `Incomplete download` 失败；queue.json 是历史提交回执，squeue 无活动参考更新或 SHARP 科学作业。旧 W51 实装 SHA 一致。未重复入队，调用现有 `reference_update._relay(config, 'smtpipeline@100.100.1.94', 22, pinned_options)`，沿用 local-relay 全流程，显式覆盖仍为 .93 的入口并固定 12 GiB；无源码/配置改动。顺序官方下载 Lowell/IERS、SHA 中转验证、服务器生产解析器验证及加锁原子安装。
+- 结果：ASTORB 1,603,294 条，实装 SHA `4ce9beccaf2347fe8966b1d6caabe89a12a1115ad777d00a890bd0480793995c`；IERS SHA `d5d82c50f00c07768116e124da0863c663d2eaaad82661a6950be1f19396d92c`，末 MJD 61763、预报龄约 3.137 天，未来 40 天覆盖通过。status/周 receipt 全等，两份实装独立重算 SHA 一致；previous 恰为两份 W51 文件且 SHA 正确；远端无 .relay_/.staging_/bundle_，本地中转临时目录已自动清理；enqueue 返回 `already_updated_this_week`。
+- 限额实测：同 reference_command/systemd 入口 `memory.max=12884901888`；Linger=yes，未捕获实际更新峰值。物理 RAM 约 183 GiB、MemAvailable 约 153 GiB；当前 Slurm 配置与旧文档不同：smtgpu RealMemory=120000 MB/AllocMem=0，另有 smtdata、smtlogin 节点，集群活动 server/daily 在 smtdata。仅记录，不修改资源配置。
+- 保护校验：cron、v2/config.json（含 MPC 暂停开关）、固定 JPL、更新模块及两份 TJN 数据 SHA 不变；未运行 scheduler、重算科学夜、解除 MPC 暂停或改动冻结轨迹。仅提交本轮 WORKLOG/PLAN 段落，保留原有未提交记录与 outputs。后续每周按最新地址和北京时间 ISO 周检查；Slurm 资源差异待独立运维核对。
+
 ## 2026-12-19
 
 - TJN 11/19–12/18 月评估。用户确认 smtgpu EasyTier 100.100.1.94、山上 192.168.160.94。更新 AGENTS/README，严格指纹 SSH 只读查 raw、history、累计 FITS。运行 outputs/tjn_20261219 下 history、fit_month、audit、restore、experiment、plot。专场 3263 raw，71 个冻结目标匹配，51 个有合格孔径点，23 个盲搜，17365 唯一留一夜全同峰。逐夜行数、生产采样快照和 23 页 PDF 解码通过。
