@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+- 17:24:56 恢复 12/21 正式列表。SSH 核对 cron_noon/cron_tick、归档和原图，绘图先缺 pytz，再因 matplotlib.cm.get_cmap 移除失败。确认尚未开拍、队列为空、几何通过，使用 16:59:38 已生成版本，仅本次进程加载缓存 pytz 并适配色图调用，持锁调用 server_publish.publish 完成原表发布。
+- 445 帧单段，17:40:03 启动，首场 MP_1402。SHA256 41518082…abd3，截止前 TXT、script、current、归档和本机 outputs/smtgpu_published_20261221 一致，带时间版也已核对。观测端拉取待确认，日常绘图环境仍需修复。
+
 - W52 星历周维护完成，服务器于北京时间 11:15:29 写入 `completed_week=2026-W52`。恢复 git/status/branch/fetch/log、WORKLOG/PLAN；专用分支 ahead 60/behind 0。依 12/19 最新 AGENTS/README 使用 EasyTier `100.100.1.94:22`（utun13），临时 known_hosts 固定批准的 smtgpu ED25519 指纹，确认正式根 `/pipeline/xiaoyunao`→Ceph `/data/pipeline/xiaoyunao`。
 - 自动更新 Slurm 4 于 10:22:13 因 Lowell `Incomplete download` 失败；queue.json 是历史提交回执，squeue 无活动参考更新或 SHARP 科学作业。旧 W51 实装 SHA 一致。未重复入队，调用现有 `reference_update._relay(config, 'smtpipeline@100.100.1.94', 22, pinned_options)`，沿用 local-relay 全流程，显式覆盖仍为 .93 的入口并固定 12 GiB；无源码/配置改动。顺序官方下载 Lowell/IERS、SHA 中转验证、服务器生产解析器验证及加锁原子安装。
 - 结果：ASTORB 1,603,294 条，实装 SHA `4ce9beccaf2347fe8966b1d6caabe89a12a1115ad777d00a890bd0480793995c`；IERS SHA `d5d82c50f00c07768116e124da0863c663d2eaaad82661a6950be1f19396d92c`，末 MJD 61763、预报龄约 3.137 天，未来 40 天覆盖通过。status/周 receipt 全等，两份实装独立重算 SHA 一致；previous 恰为两份 W51 文件且 SHA 正确；远端无 .relay_/.staging_/bundle_，本地中转临时目录已自动清理；enqueue 返回 `already_updated_this_week`。
