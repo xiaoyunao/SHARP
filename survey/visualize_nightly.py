@@ -11,8 +11,7 @@ import numpy as np
 from astropy.coordinates import AltAz, Angle, SkyCoord, GeocentricTrueEcliptic, get_body
 from astropy.table import Table
 from astropy.time import Time
-from astroplan import moon
-from matplotlib import cm
+from .lunar import moon_illumination
 from matplotlib.colors import Normalize
 from matplotlib.patches import Polygon
 
@@ -139,7 +138,7 @@ def generate_plan_visualizations(
     counts = {str(fid): int(cnt) for fid, cnt in zip(history["field_id"], history["exposure_count"])}
     bg_count = np.array([counts.get(str(fid), 0) for fid in footprints["field_id"]], dtype=float)
     norm = Normalize(vmin=0.0, vmax=max(float(bg_count.max()), 1.0))
-    cmap = cm.get_cmap("Greys")
+    cmap = plt.get_cmap("Greys")
     lon_vals = np.linspace(0.0, 360.0, 720) * u.deg
 
     cycle_paths: list[Path] = []
@@ -152,7 +151,7 @@ def generate_plan_visualizations(
         times = Time([row["start_utc"] for row in rows], format="isot", scale="utc")
         obstime = times[0] + 0.5 * (times[-1] - times[0])
         moon_coord = get_body("moon", obstime, location=site)
-        moon_phase = moon.moon_illumination(obstime)
+        moon_phase = moon_illumination(obstime)
         fig = plt.figure(figsize=(14, 8))
         ax = fig.add_subplot(111, projection="aitoff")
         plt.subplots_adjust(top=0.88, bottom=0.18)
@@ -276,7 +275,7 @@ def generate_plan_visualizations(
         start_times = Time([row["start_utc"] for row in plan], format="isot", scale="utc")
         obstime = start_times[0] + 0.5 * (start_times[-1] - start_times[0])
         moon_coord = get_body("moon", obstime, location=site)
-        moon_phase = moon.moon_illumination(obstime)
+        moon_phase = moon_illumination(obstime)
         ax.scatter(
             wrap_ra_rad(np.array([moon_coord.ra.deg])),
             np.deg2rad(np.array([moon_coord.dec.deg])),

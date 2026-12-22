@@ -9,7 +9,7 @@ from astropy.coordinates import AltAz, CIRS, EarthLocation, SkyCoord, get_body, 
 from astropy.coordinates.errors import NonRotationTransformationWarning
 from astropy.time import Time
 from astropy.utils import iers
-from astroplan import moon
+from .lunar import moon_illumination
 
 # Use Astropy's cached IERS-A table and refresh old predictions when needed.
 # Disabling downloads forces the bundled table even when a newer cache exists.
@@ -62,7 +62,7 @@ def moon_clearance_ok(
 ) -> np.ndarray:
     moon_pos = get_body("moon", obstime, location=site).transform_to(CIRS(obstime=obstime, location=site))
     field_pos = apparent_coords(coords, obstime, site)
-    illum = float(moon.moon_illumination(obstime))
+    illum = float(moon_illumination(obstime))
     limit_deg = moon_separation_limit_deg(illum, new_deg, half_deg, full_deg)
     sep_deg = field_pos.separation(moon_pos).deg
     return sep_deg >= (limit_deg + margin_deg)

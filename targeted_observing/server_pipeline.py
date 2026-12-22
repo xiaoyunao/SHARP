@@ -27,11 +27,16 @@ def run(command, config, cwd=None, acceptable=()):
     return result.returncode
 
 
+def iers_path(config):
+    return Path(config['base'])/'targeted_observing/cache'/config['iers_file']
+
+
 def known_file(task):
     row,night,config,parts=task;root=Path(config['base'])/'known_asteroid'
     run([config['python'],root/'match_single_night.py',night,'--root',config['processed_root'],
          '--outdir',parts.parent,'--parts-dir',parts,'--file',row['file'],
          '--file-regex',r'.*\.(fits|fits\.gz)$','--astorb',root/'astorb.dat',
+         '--iers-file',iers_path(config),
          '--sep-arcsec',1,'--mask-sep-arcsec',1.5,'--njobs',1,
          '--log',parts/(row['exposure_uid']+'.log')],config)
     return row['file']
@@ -117,6 +122,9 @@ def _process(night,config):
                     inputs=len(manifest['accepted']),known_complete=False,unknown_complete=False,started_at=utc_now())
         write_json(state,result)
         try:
+            # Validate once under the shared reference lock, before launching workers.
+            from .reference_update import validate_iers
+            result['iers']=validate_iers(iers_path(config))
             result['previous_results']=str(snapshot_previous(night,config,l4,work))
             write_json(l4/f'{night}_known_asteroid_status.json',dict(night=night,known_complete=False,
                 status='running',pipeline_version=config['version'],input_signature=manifest['input_signature']))

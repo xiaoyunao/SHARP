@@ -2,6 +2,9 @@
 
 ## 2026-12-22
 
+- 14:37 修复 smtgpu 发布和匹配。survey/lunar.py 用 Astropy 复现月面照明，astro_utils、visualize_nightly、plot_known_asteroids 移除 astroplan 对缺失 pytz 的依赖，色图改用 plt.get_cmap。server_pipeline 在引用锁内校验 IERS-A，match_single_night 用 --iers-file 显式加载。SSH 备份与试跑在 v2/runtime/repair_audit/20261222_1434，六个生产文件 SHA256 与本地一致。
+- py_compile、pytest test_server_v2/test_reference_update 29 项通过。80 个时刻与原月相差为零。14:34:45 自动发布 382 帧，核对 TXT 哈希、5 PNG、4 帧 GIF。失败首帧实测匹配 1 条，重新 build 的两夜签名一致，sbatch 526、527 串行恢复，确认 memory.max=34359738368。待验 known、unknown、复核包和历史回填后的列表。
+
 - 14:31 SSH 只读核查 12/15–21 的 raw、L1/L2、manifest、FITS、复核 tar 和 CSV。12/18、19 作业 5974、6464 完成，324/332 帧，复核 82/41 条中 4/2 标真。18 日缺 4 MP，19 日缺 69 张 g 平场不合格及 10 张 TJN 测光找不到 L1，逐日志确认。
 - 12/20、21 分别 380、423 帧通过清单，known 子进程 IERS_Auto 预报龄超过 30 天失败。默认内置表预报龄 74 天，项目 W52 约 4 天，需核对匹配入口显式加载。12/22 noon、tick 缺 pytz，尚未发布。优先恢复发布及核验后续两夜处理。
 

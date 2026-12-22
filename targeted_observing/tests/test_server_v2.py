@@ -33,6 +33,24 @@ class V2Contracts(unittest.TestCase):
         value=load_config();value['base']=str(Path(folder)/'base');value['processed_root']=str(Path(folder)/'processed')
         return value
 
+    def test_known_worker_receives_configured_iers_table(self):
+        from targeted_observing.server_pipeline import known_file
+        config=self.config('/tmp')
+        config['iers_file']='weekly.all'
+        row=dict(file='OBJ_test_cat.fits.gz',exposure_uid='test')
+        with patch('targeted_observing.server_pipeline.run') as run:
+            known_file((row,'20261220',config,Path('/tmp/parts')))
+        command=run.call_args.args[0]
+        self.assertEqual(command[command.index('--iers-file')+1],
+                         Path(config['base'])/'targeted_observing/cache/weekly.all')
+
+    def test_plot_moon_fraction_matches_reference(self):
+        from survey.lunar import moon_illumination
+        times=Time(['2026-12-20','2026-12-21','2026-12-22'])
+        # Geocentric fractions from astroplan with Astropy's builtin ephemeris.
+        np.testing.assert_allclose(moon_illumination(times),[.779039,.865706,.935179],atol=1e-5)
+        self.assertAlmostEqual(float(moon_illumination(times[0])),.779039,places=5)
+
     def request(self,key='candidateA',night='20261118'):
         return dict(candidate_id=key,night=night,field_id='2630',start_time='2026-11-18T23:30:00+08:00',frames=5,exposure_s=30,filter='r')
 

@@ -165,6 +165,7 @@ def build_argparser() -> argparse.ArgumentParser:
 
     p.add_argument("--root", default="/processed1", help="Root directory containing <NIGHT>/L2")
     p.add_argument("--outdir", default="./products", help="Output directory")
+    p.add_argument("--iers-file", help="Validated local IERS-A table for offline matching")
     p.add_argument("--astorb", default="../astorb.dat", help="Path to astorb.dat")
     p.add_argument("--file", default=None, help="Process only one catalog filename in <NIGHT>/L2")
     p.add_argument(
@@ -447,6 +448,9 @@ def run_match(args: argparse.Namespace) -> tuple[str | None, str | None]:
 
 def main() -> None:
     args = build_argparser().parse_args()
+    if args.iers_file:
+        from targeted_observing.geometry import setup_iers
+        setup_iers(args.iers_file)
     run_match(args)
 
 

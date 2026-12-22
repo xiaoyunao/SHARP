@@ -16,7 +16,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from astroplan import moon
+from survey.lunar import moon_illumination
 from astropy.io import fits
 from astropy.table import Table
 from astropy.time import Time
@@ -162,7 +162,7 @@ def dynamic_mag_upper_from_moon_phase(dateobs_values: pd.Series) -> float:
     if obs_time.empty:
         return 21.5
     midpoint = obs_time.iloc[len(obs_time) // 2]
-    illum = float(moon.moon_illumination(Time(midpoint.to_pydatetime())))
+    illum = float(moon_illumination(Time(midpoint.to_pydatetime())))
     return 21.5 - illum * (21.5 - 20.5)
 
 
