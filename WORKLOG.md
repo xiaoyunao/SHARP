@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- 五颗半周检验。census/halves5 的 compare.py 调用桌面 GOTTA 最终 ZIP 原程序，sensitivity.py 比较权重与孔径。339 点、54 次留夜、30 组孔径权重、10 个面板通过检查。五颗主孔径均偏好短重复，104179 大孔径信号对夜次敏感。
 - 稳定样本完整表与光变图。census/stable86 使用 GOTTA bf7b2ff panel，plot.py、table.py、tectonic。86 个编号与图表顺序一致，逐图核对测光点数，81 和 5 两组四列 PNG，末行居中，已检查两页表。
 - 首年 855 颗重算。annual_20261218/census 从 points.parquet 运行 search --check、search、refit、catalogs、build、timing、paper、tectonic、verify。修复 render 缺 numpy。86 稳定、79 与首选相符、65 无其他参考冲突、5 待补测。两份 PDF 逐行编号核对通过。MP3C 超时，保留先前 50 个有效查询。后续重查并补测。
 
