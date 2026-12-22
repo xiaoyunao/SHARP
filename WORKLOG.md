@@ -1,5 +1,9 @@
 # WORKLOG
 
+## 2026-12-22
+
+- 首年 855 颗重算。annual_20261218/census 从 points.parquet 运行 search --check、search、refit、catalogs、build、timing、paper、tectonic、verify。修复 render 缺 numpy。86 稳定、79 与首选相符、65 无其他参考冲突、5 待补测。两份 PDF 逐行编号核对通过。MP3C 超时，保留先前 50 个有效查询。后续重查并补测。
+
 ## 2026-12-19
 
 - 年度 PASP 复核。由 c75eb3c6 开分支，新增 paper_followup_20261219，原稿、生产与光变不动。核查 smtgpu、年度目录与 c8dbfbbf，运行 annual.py、pairs.py、replay.py、orbits.py、ephem.py、propagate.py、figure1.py、diagnostics.py 及配套验证。先导按场名取三帧会混入额外访问，改从站端星表按 0.5° 重建实际组。2,131 组、22,458 个目标夜全部复现基准。315 个新增链通过独立短弧复算。

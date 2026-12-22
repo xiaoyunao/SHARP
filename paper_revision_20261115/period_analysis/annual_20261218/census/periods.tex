@@ -1,0 +1,70 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=17mm,top=19mm,bottom=20mm]{geometry}
+\usepackage{booktabs,longtable,amsmath,xcolor,fancyhdr}
+\definecolor{ink}{HTML}{193B56}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\color{ink}SHARP \quad / \quad First-year photometry}\fancyhead[R]{\small Asteroid periods}\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\heading}[1]{\par{\color{ink}\large\bfseries #1}\par}
+\newcommand{\catalogue}[2]{
+\clearpage\heading{#1}
+\small $P$ is the blind photometric period. Times are in hours except the baseline $T$ in days. $N$ and $n$ count observations and nights. $A$ and $s$ are peak-to-peak amplitude and residual RMS in magnitudes. $k/n$ measures exact peak stability. A star flags disagreement among reference values. See page 2 for codes.
+\par\begingroup\small\renewcommand{\arraystretch}{1.38}\setlength{\tabcolsep}{3.75pt}
+\begin{longtable}{rrrrrrrrrrrrcc}
+\toprule
+Number & Grade & $N$ & $n$ & $T$ & $P$ & $\sigma_P$ & $A$ & $s$ & $\Delta$BIC & $k/n$ & $P_{\rm ref}$ & Src & Test\\\midrule
+\endhead
+\midrule\multicolumn{14}{r}{\textit{Continued on next page}}\\\endfoot
+\bottomrule\endlastfoot
+\readrows{#2}
+\end{longtable}\endgroup}
+\makeatletter
+\newcommand{\readrows}[1]{\@@input #1.tex }
+\makeatother
+\begin{document}
+{\LARGE\bfseries\color{ink} Photometric periods in the first year of SHARP}\par
+The 52,271 measurements of 855 numbered asteroids yield 86 stable photometric signals. Of the 81 with a comparison period, 9 agree directly and 70 agree after doubling the SHARP period. The remaining two show daily aliases. The five objects without a reference period are candidates for follow-up.
+\heading{Table 1. Period recovery by sample}
+\begin{center}
+\begin{tabular}{lrrrrrr}\toprule
+Sample & Total & Reference & $P$ & $2P$ & Discrepant & No value\\\midrule
+\readrows{counts}
+\bottomrule\end{tabular}
+\end{center}
+\small
+The samples are nested. Each asteroid counts once. We compare $P$, $2P$ and $P/2$ with a reference chosen independently of agreement, allowing 1\% fractional difference. No $P/2$ match occurs at this threshold. At 3\%, the stable counts are unchanged. For all fits, the discrepant count falls from 292 to 285. Weak or ambiguous fits dominate these differences.
+
+Among the 79 matches, 65 have no conflicting numerical reference at 1\% and 54 of these also recover the same peak in every leave-one-night-out search. Comparing separately with LCDB summary periods of quality 3 or 3$-$ yields 31 matches out of 34 stable objects, including 28 after doubling. The three exceptions are (1514), (2983) and (7939).
+\heading{Table 2. Stable signals without a catalogued comparison period}
+\begin{center}
+\begin{tabular}{rlrrrrrrr}\toprule
+Number & Designation & $N$ & $n$ & $P$ (h) & $\sigma_P$ (h) & $2P$ (h) & $A$ (mag) & $k/n$\\\midrule
+\readrows{new}
+\bottomrule\end{tabular}
+\end{center}
+The five signals above lack a decisive distinction between one and two cycles per rotation. The uncertainties describe the local peak only. An independent observing sequence at different hour angles would help resolve daily aliases and test whether alternate maxima differ.
+\heading{Interpretation}
+For (591) Irmgard, fitting odd harmonics at the longer period improves the scaled BIC by 24.1. The sign persists when each night is removed in turn. The independently refined longer period of 7.34490 h agrees with the published 7.34510 h. This is the only stable case passing our asymmetry test.
+
+For (1514) Ricouxa and (1557) Roehla the SHARP peaks at 7.26331 and 3.22160 h lie close to daily aliases of the reference frequency and its second harmonic, respectively. Neither warrants a replacement rotation period.
+
+The 79 agreements measure recovery conditional on photometric selection and availability of a reference. The comparison uses literature information to assign the harmonic. We make no first-rotation claim.
+\clearpage
+\heading{Selection and uncertainties}
+\normalsize
+We used the first survey year from 2025 November 15 at 04:00 UTC to the same time on 2026 November 15, excluding the final endpoint. The selection required at least 40 accepted measurements on at least four nights, each contributing at least three measurements. The input comprises isolated, unflagged detections with signal-to-noise ratio at least 10.
+
+At each trial frequency we fitted two Fourier harmonics and a constant for each night to the light-time corrected aperture photometry, adding 0.03 mag in quadrature to the formal errors. The search covered 0.2--24 cycles per day. Nightly offsets reduce sensitivity to slow variations. The local period error follows from the joint frequency and coefficient covariance, with the variance inflated by the reduced chi-square when it exceeds unity. It excludes competing peaks and calibration systematics.
+
+\textbf{Grades.} Grade C fails at least one screening cut. We required an interior peak, improvement over nightly constants of $\Delta{\rm BIC}>25$, phase gap below 0.20, amplitude above three times the RMS, and harmonic changes below 35\% in both adjacent apertures. At least 80\% of nights must contribute to conditional validation, with a held-out RMS ratio below 0.80 relative to nightly constants.
+
+Grades A and B pass this screen. Grade A additionally requires a BIC margin of at least 10 over the next distinct peak and above 10 over the tested half-period and daily alternatives, aperture changes at most 20\%, validation on at least 90\% of nights and an RMS ratio at most 0.60. At least 90\% of blind leave-one-night-out searches must return within $0.25/T$ of $f$, $2f$ or $f/2$, where $f=24/P$. Only returns to $f$ count toward $k$. Grade B contains the rest. These are internal selection rules. The stable sample does not establish a unique rotation period for each object.
+
+\textbf{Harmonics and timing.} At twice the trial period we compared even harmonics 2 and 4 with harmonics 1--4, requiring scaled BIC improvement above 10 and a positive improvement in at least 90\% of night omissions. Shifting pre-2026 January 5 timestamps by $+30.544$ s in a sensitivity test changed the fitted phase drift over the baseline by less than 0.005 cycles for every grade A object. We retain the original times.
+\heading{Reference sources and table key}
+We selected the first numerical value in this order, with no optimization against SHARP. F and R denote full and partial solutions from \v{D}urech \& Hanu\v{s} (2026, arXiv 2610.06082, Zenodo 22812438). D denotes DAMIT models, S and L the LCDB spin-axis and summary tables (2023 October 1). The order is F, D, R, S, L, then JPL SBDB, Vavilov et al. (2025, A\&A 693, A66, TESS), Gowanlock et al. (2024, AJ 168, 181, ZTF and TESS), and LCDB detailed and ambiguous entries. These sources overlap. Sidereal and apparent periods can differ.
+
+A star marks an alternate reference more than 1\% from the chosen value. X marks disagreement, with (d) for a frequency within $0.5/T$ of a daily alias of the reference, half or twice its frequency. A question mark indicates no numerical reference in the searched tables. MP3C checks were limited to archived responses for 50 objects, including all five in Table 2. This work uses data from the Minor Planet Physical Properties Catalogue of the Observatoire de la C\^ote d'Azur.
+\catalogue{Table 3. Stable photometric periods}{stable}
+\ifdefined\allrows\catalogue{Table 4. Additional trial peaks for diagnostic use}{other}\fi
+\end{document}

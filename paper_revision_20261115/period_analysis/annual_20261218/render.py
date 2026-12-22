@@ -1,6 +1,7 @@
 """Rank all fits. Rendering is handled by review339/draw.py."""
 import sys
 import pandas as pd
+import numpy as np
 
 def rank(d):
     d['cv_ratio']=d.cv_conditional_rmse_mag/d.cv_null_rmse_mag
