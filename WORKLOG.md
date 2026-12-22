@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- 15:48 完成 526、527。SSH 核对两夜 380/423 帧、1579/1136 次匹配、355/225 个目标、复核 78/98 条、tar/GIF、队列及网站链接。实拍历史更新触发 15:29 再发布 382 帧并核对 SHA。下述修复在两夜收尾后部署，保留已复核版本。
+- 20 日 8 条按 JPL 327 查证。504/508/512/518/522 均为 32309，40 帧 RMS 0.168″。另三条指向相关，见 outputs/review_20261220。Aleph Query.py（mtime 3 月，11 月底已迁移）在弧度调用中按度算角距，导致高纬场边漏配。known_asteroid 为查询实例绑定正确角距。隔离 sbatch 528 完整 ASTORB 找回 40/40，补 32309 掩膜复算 238→233 恰去五条。
+- 部署 targeted_observing 的 extra_ephemeris、satellite_cache、reference_guard、reference_update、server_pipeline、server_publish、activate_server_v2 及 heliolincrr/summarize_single_night.py。crontab -n 后增加日检、补画并更新原周一兜底。12/20 22:58 Conda 撤 pytz、升级 Matplotlib/Astropy，已隔离绘图并检查 IERS 新鲜度。代码备份、回放及 cron 存在 v2/runtime/repair_audit/20261222_1539。
+- 本地 pytest 59 项通过。服务器 reference_guard、--local-relay、实拍 803 帧补充星历筛查、木卫一和恩克模拟阳性及合成遮罩测试通过。986 条轨道、65 颗卫星，卫星覆盖至 2027-02-01。两夜无补充遮罩。后续留意彗星历元、未覆盖的暗卫星、首个全流程自动夜；过去一年未改写。
+
 - 14:51 查 18、19 日标真 4+2 条。SSH 只读提取 L1/L2 和 mask_gaia，outputs/review_20261218_19 中运行 check.py、diagnose.py、stamps.py。六条各留三点，指向预测 0.61–1.31″ 优于匀速；UV、W5 扩展集 84 点同帧同源。Xa 拥挤场对半径敏感，保留复核。
 
 - 14:44 只读查 followups、复核 CSV 和 L1/L2。17 日唯一标真 00002Uy，18 日 2419 后随 5/5，复核 82/82 决定、4 真均非该场，无签名。outputs/follow_20261218_2419 下运行 check.py、stamps.py，24 张 TJN 可疑像与星场 Y 位移相关 −0.994，0401 与反向位移拟合预报相差 0.75 px，疑似鬼像。未更改复核结果，建议人工核实。

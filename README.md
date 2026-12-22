@@ -7,6 +7,14 @@
 
 2026-11-19补充：同步目录仅留7日普通/带时间说明TXT和current；异常夜以`ASTEROID_DATA_INVALID.json`排除处理与统计。ASTORB/IERS每周更新并校验后切换，服务器失败可本地下载中转；入口和恢复方法见上述运行说明。
 
+## 已知天体筛选与日常检查
+
+- 正式流程先匹配 Lowell ASTORB，再对同一清单的曝光中点计算 MPC 彗星及 JPL Horizons 兴隆站 327 的 65 颗天然卫星位置。两类补充目标写入同夜 L4 的 `<night>_extra_ephemeris.fits`。结果包含 2.2° 圆锥内的预报，圆锥内不保证在方形视场内。只有 `mask=True` 的测量参与未知排除，保留类别、目标名、测量编号及天测残差，不并入小行星 MPC 导出。
+- 彗星用 MPC Soft00Cmt 的近历元二体轨道和 DE432s 站心改正，历元相距超过 14 天或无历元不自动遮罩。卫星按 30 分钟网格插值单位向量，禁止向覆盖区间外推。卫星清单见 `targeted_observing/satellite_cache.py`，不覆盖全部微弱卫星。至少三次唯一匹配且各小于 1.5″ 才自动排除。彗星另允许 5″ 范围内的唯一源，要求至少三帧、残差向量距中位数小于 1″、跨度至少 10 分钟、预报运动超过 5″。
+- Aleph 查询实例使用 Astropy 弧度角距，回归检查覆盖 RA 零点、极区和 32309 场边。各进程显式读取当前 IERS 表。在 30 天预报龄上限前，超过 10 天即尝试独立刷新。绘图子进程有 90 秒上限，失败时保留通过验证的控制列表，12–23 时每 5 分钟按发布版本补画，不重排。
+- 北京时间周一 10:20 更新 ASTORB/IERS，每日 10:40 检查补充星历、最近三夜状态、绘图和场边回归。彗星主历元超过 3 天即请求更新，卫星余量不足 21 天即重建。服务器在 `/pipeline/xiaoyunao` 跑 `python -m targeted_observing.reference_guard --check`。检查 `v2/runtime/extra_references/health.json` 和 `guard.log`。若单夜 `extra_ephemeris.status` 为 `degraded`，该夜未知候选须补核，禁止当作完整排除结果。
+- 本机周一 11:10 兜底，手动入口为 `python3 -m targeted_observing.reference_update --local-relay`。启用固定主机指纹连接 100.100.1.94，已更新部分不重复下载。回放旧夜应先备齐当时的彗星轨道和卫星网格，使用独立输出，保留人工复核记录。
+
 ## 当前约定
 
 - 仓库内目录默认对应服务器路径：

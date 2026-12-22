@@ -533,6 +533,7 @@ def main() -> None:
     ap.add_argument("--root-out", default="/pipeline/xiaoyunao/data/heliolincrr")
     ap.add_argument("--rr-subdir", default="rr_links")
     ap.add_argument("--tracklets", default=None)
+    ap.add_argument("--extra-ephemeris", help="Validated comet and natural satellite mask from this run")
     ap.add_argument("--analysis-outdir", default=None)
     ap.add_argument("--summary-json", default=None)
     ap.add_argument("--summary-txt", default=None)
@@ -597,6 +598,17 @@ def main() -> None:
     else:
         known_by_det, object_to_detkeys = {}, defaultdict(set)
 
+    if args.extra_ephemeris:
+        extra = Table.read(args.extra_ephemeris)
+        supplemental = 0
+        for row in extra[extra["mask"]]:
+            key = det_key(row["source_file"], row["objID"])
+            if key not in known_by_det:
+                obj = f"{row['kind']}:{row['name']}"
+                known_by_det[key] = obj
+                object_to_detkeys[obj].add(key)
+                supplemental += 1
+        known_mask_meta["supplemental_matches"] = supplemental
     trk = classify_tracklets(tracklets, known_by_det)
     tracklet_info = trk["tracklet_info"]
     object_to_same2_tracklets = trk["object_to_same2_tracklets"]
@@ -615,7 +627,7 @@ def main() -> None:
         members, orbit_links, tracklet_info
     )
 
-    matched_total = int(len(matched))
+    matched_total = int(len(matched)) + known_mask_meta.get("supplemental_matches", 0)
     survives_mask = int(sum(1 for key in known_by_det if key in mask_keys))
 
     failed_links = []

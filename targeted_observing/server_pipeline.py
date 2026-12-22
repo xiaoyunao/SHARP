@@ -77,6 +77,13 @@ def publish_l4_alias(night, l4, legacy_root):
 
 
 def process(night,config):
+    from .reference_guard import ensure_iers
+    try:
+        if not configured_exclusion(config,night):
+            ensure_iers(config)
+    except Exception as exc:
+        # Keep normal pipeline failure receipts if the strict validation below fails.
+        print('[WARNING] automatic IERS recovery failed:',repr(exc),flush=True)
     with lock(runtime(config)/'locks/references.lock',shared=True):
         return _process(night,config)
 
@@ -158,6 +165,16 @@ def _process(night,config):
                     raise RuntimeError('Known automatic submission requires confirmed contacts')
                 if not (base/'data/MPC_SUBMISSION_HOLD').exists():
                     run(['bash',base/'known_asteroid/slurm_merge_submit.sh',night,'true'],config)
+            # Supplemental objects stay outside asteroid history and MPC exports.
+            extra_args=[]
+            try:
+                from .extra_ephemeris import screen
+                result['extra_ephemeris']=screen(night,config,manifest,l4)
+                extra_args=['--extra-ephemeris',l4/f'{night}_extra_ephemeris.fits']
+            except Exception as exc:
+                result['extra_ephemeris']=dict(status='degraded',error=repr(exc))
+                print('[WARNING] supplemental screening unavailable:',repr(exc),flush=True)
+            write_json(state,result)
             unknown=base/'heliolincrr';py=config['unknown_python'];workers=config['workers']
             non_mp_max_gap_args = ['--non-mp-max-gap-minutes', '60'] if night >= '20261124' else []
             non_mp_pairing_args = ['--non-mp-pairing', 'rolling'] if night >= '20261125' else []
@@ -185,7 +202,7 @@ def _process(night,config):
                 [py,unknown/'summarize_single_night.py',night,'--processed-root',config['processed_root'],
                  '--root-out',base/'data/heliolincrr','--rr-subdir','rr_links',
                  '--summary-json',work/'analysis'/f'{night}_single_night_summary.json',
-                 '--unknown-json',l4/f'{night}_unknown_links.json','--unknown-fits',l4/f'{night}_unknown_links.fits','--require-mask15'],
+                 '--unknown-json',l4/f'{night}_unknown_links.json','--unknown-fits',l4/f'{night}_unknown_links.fits','--require-mask15',*extra_args],
             ]
             for command in commands:
                 load_manifest(manifest_path)

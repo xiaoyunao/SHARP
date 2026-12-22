@@ -18,8 +18,8 @@ def activate(base):
     if not backup.exists():backup.write_text(old)
     lines=[];inside=False
     for line in old.splitlines():
-        if line in ('# BEGIN SHARP_V2','# BEGIN SHARP_REFERENCE_UPDATE','# BEGIN SHARP_DAILY_LIST'):inside=True;continue
-        if line in ('# END SHARP_V2','# END SHARP_REFERENCE_UPDATE','# END SHARP_DAILY_LIST'):inside=False;continue
+        if line in ('# BEGIN SHARP_V2','# BEGIN SHARP_REFERENCE_UPDATE','# BEGIN SHARP_DAILY_LIST','# BEGIN SHARP_REFERENCE_GUARD'):inside=True;continue
+        if line in ('# END SHARP_V2','# END SHARP_REFERENCE_UPDATE','# END SHARP_DAILY_LIST','# END SHARP_REFERENCE_GUARD'):inside=False;continue
         if not inside:lines.append(line)
     logs=v2/'runtime/logs';logs.mkdir(parents=True,exist_ok=True)
     def command(action,log):
@@ -33,6 +33,16 @@ def activate(base):
               'targeted_observing.reference_update','--enqueue']
     lines+=['','# BEGIN SHARP_REFERENCE_UPDATE','20 10 * * 1 cd '+shlex.quote(str(base))+' && '+
             shlex.join(ref_args)+' >> '+shlex.quote(str(reference_log))+' 2>&1','# END SHARP_REFERENCE_UPDATE']
+    guard_log=v2/'runtime/extra_references/guard.log'
+    guard_log.parent.mkdir(parents=True,exist_ok=True)
+    guard=('cd '+shlex.quote(str(base))+' && export XDG_RUNTIME_DIR=/run/user/$(id -u) && '
+           'export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus && '
+           'export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 && '
+           '/usr/bin/systemd-run --user --scope --quiet -p MemoryMax=12G '
+           '/home/smtpipeline/Softwares/miniconda3/bin/python -u -m targeted_observing.reference_guard')
+    redirect=' >> '+shlex.quote(str(guard_log))+' 2>&1'
+    lines+=['','# BEGIN SHARP_REFERENCE_GUARD','40 10 * * * '+guard+redirect,
+            '*/5 12-23 * * * '+guard+' --plots-only'+redirect,'# END SHARP_REFERENCE_GUARD']
     value='\n'.join(lines)+'\n';subprocess.run(['crontab','-'],input=value,text=True,check=True)
     (v2/'crontab.active').write_text(value)
     path=v2/'deployment.json';metadata=json.loads(path.read_text())

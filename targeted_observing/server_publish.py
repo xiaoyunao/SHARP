@@ -7,6 +7,8 @@ import io
 import json
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 import sqlite3
 import tempfile
 
@@ -92,6 +94,61 @@ def plots(plan,output):
     return result
 
 
+def render_revision(revision):
+    try:
+        # A separate process also bounds hangs and native renderer crashes.
+        subprocess.run([sys.executable,'-m','targeted_observing.server_publish',str(revision)],
+                       cwd=BASE.parent,check=True,timeout=90)
+        return json.loads((revision/'rendered.json').read_text()),None
+    except Exception as exc:
+        return None,repr(exc)
+
+
+def publish_plots(root,revision,night,visual,error):
+    try:
+        if error:
+            raise RuntimeError(error)
+        install_plots(root,revision,night,visual)
+        return dict(status='complete',updated_at=utc_now())
+    except Exception as exc:
+        return dict(status='retry_required',error=str(exc),updated_at=utc_now())
+
+
+def install_plots(root,revision,night,visual):
+    liveplots=root/'survey/plots'/night
+    liveplots.mkdir(parents=True,exist_ok=True)
+    plotmeta={}
+    for key,value in visual.items():
+        if isinstance(value,list):plotmeta[key]=[str(liveplots/Path(v).name) for v in value]
+        elif isinstance(value,str) and value:plotmeta[key]=str(liveplots/Path(value).name)
+        else:plotmeta[key]=value
+    for path in (revision/'plots').iterdir():
+        if path.is_file():atomic_write(liveplots/path.name,path.read_bytes())
+    plotmeta['night_tag']=night;write_json(liveplots/(night+'_plots.json'),plotmeta)
+    expected={p.name for p in (revision/'plots').iterdir()}
+    for path in liveplots.glob(night+'_cycle*.png'):
+        if path.name not in expected:
+            saved=revision/'previous_extra_plots';saved.mkdir(exist_ok=True)
+            path.replace(saved/path.name)
+
+
+def retry_plots(config,night):
+    from .server_common import lock
+    folder=runtime(config)
+    path=folder/'published'/f'{night}.json'
+    if not path.exists():
+        return
+    with lock(folder/'locks/references.lock',shared=True),lock(folder/'locks'/f'plan_{night}.lock'):
+        meta=json.loads(path.read_text())
+        if meta.get('plots',{}).get('status')!='retry_required':
+            return
+        revision=Path(meta['revision'])
+        visual,error=render_revision(revision)
+        meta['plots']=publish_plots(Path(config['base']),revision,night,visual,error)
+        write_json(path,meta)
+        return meta['plots']
+
+
 def publish(plan,config,reason):
     night=plan['night'];root=Path(config['base'])
     # Every generation is a reviewable immutable revision before live aliases move.
@@ -136,7 +193,12 @@ def publish(plan,config,reason):
             remaining_list=night+'_remaining.txt',remaining_frames=len(pending),
             first_overhead_local=local_time(pending[0]['overhead_start_unix']) if pending else None,
             note='Use only the unexecuted suffix; honour segment start times in START_TIMES.json.'))
-    visual=plots(plan,revision/'plots')
+    # Rendering errors must not suppress a verified controller list.
+    if datetime.now(TZ)+timedelta(seconds=125) >= datetime.fromisoformat(plan['start_local']):
+        visual,plot_error=None,'Defer plots near controller start'
+    else:
+        visual,plot_error=render_revision(revision)
+
     # Rendering can outlast scheduling. Recheck immediately before changing any
     # public file, leaving a short budget for copying aliases and the marker.
     starts_at=[datetime.fromisoformat(plan['start_local'])]
@@ -144,21 +206,7 @@ def publish(plan,config,reason):
     if previous_start:starts_at.append(previous_start)
     if datetime.now(TZ)+timedelta(seconds=30) >= min(starts_at):
         raise ValueError('Execution start too close/reached during rendering; publication blocked')
-    liveplots=root/'survey/plots'/night
-    liveplots.mkdir(parents=True,exist_ok=True)
-    plotmeta={}
-    for key,value in visual.items():
-        if isinstance(value,list):plotmeta[key]=[str(liveplots/Path(v).name) for v in value]
-        elif isinstance(value,str) and value:plotmeta[key]=str(liveplots/Path(value).name)
-        else:plotmeta[key]=value
-    for path in (revision/'plots').iterdir():
-        if path.is_file():atomic_write(liveplots/path.name,path.read_bytes())
-    plotmeta['night_tag']=night;write_json(liveplots/(night+'_plots.json'),plotmeta)
-    expected={p.name for p in (revision/'plots').iterdir()}
-    for path in liveplots.glob(night+'_cycle*.png'):
-        if path.name not in expected:
-            saved=revision/'previous_extra_plots';saved.mkdir(exist_ok=True)
-            path.replace(saved/path.name)
+    plot_status=publish_plots(root,revision,night,visual,plot_error)
     for directory in (root/'survey/runtime/plans',root/'script'):
         atomic_write(directory/(night+'_plan.txt'),text)
         atomic_write(directory/(night+'_plan_with_times.txt'),timed)
@@ -171,7 +219,7 @@ def publish(plan,config,reason):
             atomic_write(directory/(night+'_remaining.txt'),(revision/(night+'_remaining.txt')).read_bytes())
             atomic_write(directory/(night+'_RESUME.json'),(revision/'RESUME.json').read_bytes())
     atomic_write(root/'script/current_plan.txt',text)
-    metadata=dict(night=night,revision=str(revision),reason=reason,published_at=utc_now(),
+    metadata=dict(night=night,plots=plot_status,revision=str(revision),reason=reason,published_at=utc_now(),
                   plan_sha256=hashlib.sha256(text.encode()).hexdigest(),exposures=len(rows),
                   requires_timed_segments=len(segments)>1,followups=plan['followups'],
                   execution_update_required=plan.get('execution_update_required',False),
@@ -233,3 +281,14 @@ def observing_times_text(plan,solar_crossings):
         lines.append(command(first,first['filter'],len(group),first['exposure_s']).rstrip())
         previous=last['release_unix']
     return '\n'.join(lines)+'\n'
+
+
+if __name__=='__main__':
+    revision=Path(sys.argv[1])
+    value=json.loads((revision/'plan.json').read_text())
+    visual=plots(value,revision/'plots')
+    from PIL import Image
+    for file in [visual['summary_png'],visual['gif'],*visual['cycle_pngs']]:
+        with Image.open(file) as image:
+            image.verify()
+    write_json(revision/'rendered.json',visual)

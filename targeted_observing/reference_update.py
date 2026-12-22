@@ -79,7 +79,7 @@ def validate_iers(path):
     if float(table['MJD'][0].value)>now.mjd or last<now.mjd+40:
         raise ValueError('IERS must cover today and at least the next forty days')
     age=float(now.mjd-table.meta['predictive_mjd'])
-    if age>35:raise ValueError('IERS predictions too old')
+    if not -3<=age<=30:raise ValueError('IERS predictions too old')
     return dict(last_mjd=last,prediction_age_days=age)
 
 
@@ -164,25 +164,71 @@ def relay_ssh_options(remote, port):
     options = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15',
                '-o', 'StrictHostKeyChecking=yes', '-o', 'ServerAliveInterval=30',
                '-o', 'ServerAliveCountMax=3']
-    if (remote, port) != ('smtpipeline@100.100.1.93', 22):
+    if (remote, port) != ('smtpipeline@100.100.1.94', 22):
         yield options
         return
     with tempfile.TemporaryDirectory(prefix='sharp_relay_hosts_') as folder:
         keys = Path(folder)/'known_hosts'
-        keys.write_bytes(subprocess.check_output(['ssh-keyscan','-T','5','-p','22','-t','ed25519','100.100.1.93'],
+        keys.write_bytes(subprocess.check_output(['ssh-keyscan','-T','5','-p','22','-t','ed25519','100.100.1.94'],
                                                stderr=subprocess.DEVNULL,timeout=10))
         offered = subprocess.check_output(['ssh-keygen','-lf',str(keys)],text=True,timeout=5)
         fingerprints = [line.split()[1] for line in offered.splitlines()]
         if fingerprints != ['SHA256:Ss8fRvsvTqOQnAOVr+4THX30ISENMELNuMm/JEG/x/s']:
             raise RuntimeError('smtgpu host key does not match the approved SHARP fingerprint')
-        yield [*options,'-o','HostKeyAlias=100.100.1.93','-o','HostKeyAlgorithms=ssh-ed25519',
+        yield [*options,'-o','HostKeyAlias=100.100.1.94','-o','HostKeyAlgorithms=ssh-ed25519',
                '-o',f'UserKnownHostsFile={keys}','-o','GlobalKnownHostsFile=/dev/null','-o','UpdateHostKeys=no']
 
 
-def relay(config, remote='smtpipeline@100.100.1.93', port=22):
+def relay(config, remote='smtpipeline@100.100.1.94', port=22):
     """Download on the local computer and let the server validate/activate."""
     with relay_ssh_options(remote, port) as options:
-        return _relay(config, remote, port, options)
+        result=_relay(config, remote, port, options)
+        result['supplemental']=relay_extra(config, remote, port, options)
+        return result
+
+
+def relay_extra(config, remote, port, options):
+    """Refresh both supplemental sources even if this week's ASTORB already succeeded."""
+    import shlex
+    from .extra_ephemeris import MPC_URL
+    from .satellite_cache import build
+    from .reference_guard import validate_comets,validate_satellites
+    ssh=['ssh',*options,'-p',str(port),remote]
+    py=config['python'];base=config['base']
+    def run(command):
+        return subprocess.check_output(ssh+['cd '+shlex.quote(base)+' && '+command],text=True).strip()
+    check="""from targeted_observing.reference_guard import *
+c=load_config()
+d=runtime(c)/'extra_references'
+out={}
+for file,fn in [('Soft00Cmt.txt',validate_comets),('satellites.npz',validate_satellites)]:
+    try:out[file]=fn(d/file)
+    except Exception:out[file]={}
+print(json.dumps(out))"""
+    status=json.loads(run(shlex.join([py,'-c',check])))
+    with tempfile.TemporaryDirectory(prefix='sharp_extra_') as tmp:
+        folder=Path(tmp)
+        files=[]
+        if status['Soft00Cmt.txt'].get('age',99)>3:
+            file=folder/'Soft00Cmt.txt'
+            download([MPC_URL],file);validate_comets(file);files.append(file)
+        if status['satellites.npz'].get('days_left',0)<21:
+            start=datetime.now(TZ).date()-timedelta(days=14)
+            build(folder,start,start+timedelta(days=70))
+            file=folder/'satellites.npz'
+            validate_satellites(file);files.append(file)
+        if not files:return status
+        create="import tempfile;print(tempfile.mkdtemp(prefix='.extra_relay_',dir='v2/runtime'))"
+        dest=run(shlex.join([py,'-c',create]))
+        if not dest.startswith('v2/runtime/.extra_relay_') or '/' in dest[len('v2/runtime/'):]:
+            raise ValueError('Unexpected extra relay staging directory')
+        try:
+            for file in files:
+                subprocess.run(['scp',*options,'-P',str(port),str(file),remote+':'+base+'/'+dest+'/'],check=True)
+            return json.loads(run(reference_command([py,'-m','targeted_observing.reference_guard',
+                '--bundle',dest],config.get('reference_memory_gib',12))))
+        finally:
+            run(shlex.join([py,'-c','import shutil;shutil.rmtree('+repr(dest)+')']))
 
 
 def _relay(config, remote, port, options):
@@ -203,7 +249,7 @@ def _relay(config, remote, port, options):
             for file in folder.iterdir():
                 subprocess.run(['scp', *options, '-P', str(port), str(file), remote+':'+remote_dir+'/'],check=True)
             command=[py,'-u','-m','targeted_observing.reference_update','--bundle',remote_dir]
-            memory=config.get('reference_memory_gib',12 if (remote, port)==('smtpipeline@100.100.1.93',22) else None)
+            memory=config.get('reference_memory_gib',12 if (remote, port)==('smtpipeline@100.100.1.94',22) else None)
             subprocess.run(ssh+['cd '+shlex.quote(base)+' && '+reference_command(command,memory)],check=True)
         finally:
             clean='from pathlib import Path;import shutil;p=Path('+repr(remote_dir)+');assert p.name.startswith(".relay_");shutil.rmtree(p)'

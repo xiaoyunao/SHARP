@@ -249,6 +249,8 @@ def run_match(args: argparse.Namespace) -> tuple[str | None, str | None]:
     os.makedirs(args.outdir, exist_ok=True)
 
     q = Query(service="Lowell", filename=args.astorb)
+    from known_asteroid.field_angles import bind_field_angles
+    bind_field_angles(q)
     observer = EarthLocation(
         lon=args.lon * u.deg,
         lat=args.lat * u.deg,
