@@ -1,0 +1,35 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=13mm,top=18mm,bottom=19mm]{geometry}
+\usepackage{booktabs,longtable,fancyhdr,xcolor}
+\definecolor{navy}{HTML}{193B56}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\color{navy} SHARP \quad / \quad First-year photometry}
+\fancyhead[R]{\small Stable sample}\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}\setlength{\parindent}{0pt}
+\makeatletter\newcommand{\rows}{\@@input rows.tex }\makeatother
+\begin{document}
+{\large\bfseries\color{navy}Table 1. Stable photometric periods of 86 SHARP asteroids}\par\medskip
+\small
+The table follows the light-curve panels in reading order. The first 81 objects have a reference period.
+The last five have no period in the comparison tables and appear in a separate figure.
+Of the 79 matches, 65 have no conflicting comparison value at the 1\% level.\par
+\begingroup\footnotesize
+\setlength{\tabcolsep}{2.5pt}\renewcommand{\arraystretch}{1.43}
+\begin{longtable}{rlrrrrrrrrrrrcc}
+\toprule
+Number & Name or designation & $N$ & $n$ & $T$ & $P$ & $P_{\rm fold}$ & $\sigma_{\rm fold}$ & $A$ & RMS & $\Delta$BIC & $k/n$ & $P_{\rm ref}$ & Src & Test\\
+& & & & d & h & h & h & mag & mag & & & h & &\\\midrule
+\endfirsthead
+\multicolumn{15}{l}{\textbf{Table 1.} Stable photometric periods of 86 SHARP asteroids (continued)}\\
+\toprule
+Number & Name or designation & $N$ & $n$ & $T$ & $P$ & $P_{\rm fold}$ & $\sigma_{\rm fold}$ & $A$ & RMS & $\Delta$BIC & $k/n$ & $P_{\rm ref}$ & Src & Test\\
+& & & & d & h & h & h & mag & mag & & & h & &\\\midrule
+\endhead
+\midrule\multicolumn{15}{r}{\textit{Continued on next page}}\\\endfoot
+\bottomrule\endlastfoot
+\rows
+\end{longtable}\endgroup
+\footnotesize
+\textit{Notes.} $N$ measurements span $n$ nights over $T$ days. The blind two-harmonic fit gives the photometric period $P$, peak-to-peak amplitude $A$, residual RMS and BIC margin over the next peak. In $k$ of $n$ leave-one-night-out searches the frequency returns within $0.25/T$ of the original peak. The uncertainty on the plotted period is local and excludes discrete aliases.\par\smallskip
+The test compares $P$ or $2P$ with $P_{\rm ref}$ at 1\%. In the latter case a four-harmonic model refines $P_{\rm fold}$ near $2P$. DA marks a possible daily alias. For DA and the five unreferenced objects we plot $P$ and leave the rotation period open. The five candidates also admit $2P$.\par\smallskip
+F and R denote full and partial solutions from \v{D}urech \& Hanu\v{s} (2026), D denotes DAMIT and L the LCDB summary. A star indicates a difference above 1\% between the selected and another reported value. Coverage of MP3C was partial.\par
+\end{document}

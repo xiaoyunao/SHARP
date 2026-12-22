@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- 稳定样本完整表与光变图。census/stable86 使用 GOTTA bf7b2ff panel，plot.py、table.py、tectonic。86 个编号与图表顺序一致，逐图核对测光点数，81 和 5 两组四列 PNG，末行居中，已检查两页表。
 - 首年 855 颗重算。annual_20261218/census 从 points.parquet 运行 search --check、search、refit、catalogs、build、timing、paper、tectonic、verify。修复 render 缺 numpy。86 稳定、79 与首选相符、65 无其他参考冲突、5 待补测。两份 PDF 逐行编号核对通过。MP3C 超时，保留先前 50 个有效查询。后续重查并补测。
 
 ## 2026-12-19
