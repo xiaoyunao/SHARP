@@ -2,6 +2,8 @@
 
 ## 2026-12-22
 
+- 14:51 查 18、19 日标真 4+2 条。SSH 只读提取 L1/L2 和 mask_gaia，outputs/review_20261218_19 中运行 check.py、diagnose.py、stamps.py。六条各留三点，指向预测 0.61–1.31″ 优于匀速；UV、W5 扩展集 84 点同帧同源。Xa 拥挤场对半径敏感，保留复核。
+
 - 14:44 只读查 followups、复核 CSV 和 L1/L2。17 日唯一标真 00002Uy，18 日 2419 后随 5/5，复核 82/82 决定、4 真均非该场，无签名。outputs/follow_20261218_2419 下运行 check.py、stamps.py，24 张 TJN 可疑像与星场 Y 位移相关 −0.994，0401 与反向位移拟合预报相差 0.75 px，疑似鬼像。未更改复核结果，建议人工核实。
 
 - 14:37 修复 smtgpu 发布和匹配。survey/lunar.py 用 Astropy 复现月面照明，astro_utils、visualize_nightly、plot_known_asteroids 移除 astroplan 对缺失 pytz 的依赖，色图改用 plt.get_cmap。server_pipeline 在引用锁内校验 IERS-A，match_single_night 用 --iers-file 显式加载。SSH 备份与试跑在 v2/runtime/repair_audit/20261222_1434，六个生产文件 SHA256 与本地一致。
