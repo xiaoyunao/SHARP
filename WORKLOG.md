@@ -2,6 +2,8 @@
 
 ## 2026-12-22
 
+- 14:44 只读查 followups、复核 CSV 和 L1/L2。17 日唯一标真 00002Uy，18 日 2419 后随 5/5，复核 82/82 决定、4 真均非该场，无签名。outputs/follow_20261218_2419 下运行 check.py、stamps.py，24 张 TJN 可疑像与星场 Y 位移相关 −0.994，0401 与反向位移拟合预报相差 0.75 px，疑似鬼像。未更改复核结果，建议人工核实。
+
 - 14:37 修复 smtgpu 发布和匹配。survey/lunar.py 用 Astropy 复现月面照明，astro_utils、visualize_nightly、plot_known_asteroids 移除 astroplan 对缺失 pytz 的依赖，色图改用 plt.get_cmap。server_pipeline 在引用锁内校验 IERS-A，match_single_night 用 --iers-file 显式加载。SSH 备份与试跑在 v2/runtime/repair_audit/20261222_1434，六个生产文件 SHA256 与本地一致。
 - py_compile、pytest test_server_v2/test_reference_update 29 项通过。80 个时刻与原月相差为零。14:34:45 自动发布 382 帧，核对 TXT 哈希、5 PNG、4 帧 GIF。失败首帧实测匹配 1 条，重新 build 的两夜签名一致，sbatch 526、527 串行恢复，确认 memory.max=34359738368。待验 known、unknown、复核包和历史回填后的列表。
 
