@@ -2,6 +2,8 @@
 
 ## 2026-12-22
 
+- 复核 12/20–21。smtgpu 按 528 回放的 37 个检测点从 20 日 L4 unknown 和审核包剔除 (32309) 的 504/508/512/518/522，未重做 known。备份 v2/runtime/repair_audit/20261222_1550。21 日 Slurm 529 全量重跑 423 帧，225 颗共 1136 条，彗星和卫星无新增排除。Python 比对 ID、曝光、objID、形态摘要、tar 和 CSV 通过，20 日保留 73 票，21 日 98 条待审。两夜 complete，MPC hold。
+
 - 15:48 完成 526、527。SSH 核对两夜 380/423 帧、1579/1136 次匹配、355/225 个目标、复核 78/98 条、tar/GIF、队列及网站链接。实拍历史更新触发 15:29 再发布 382 帧并核对 SHA。下述修复在两夜收尾后部署，保留已复核版本。
 - 20 日 8 条按 JPL 327 查证。504/508/512/518/522 均为 32309，40 帧 RMS 0.168″。另三条指向相关，见 outputs/review_20261220。Aleph Query.py（mtime 3 月，11 月底已迁移）在弧度调用中按度算角距，导致高纬场边漏配。known_asteroid 为查询实例绑定正确角距。隔离 sbatch 528 完整 ASTORB 找回 40/40，补 32309 掩膜复算 238→233 恰去五条。
 - 部署 targeted_observing 的 extra_ephemeris、satellite_cache、reference_guard、reference_update、server_pipeline、server_publish、activate_server_v2 及 heliolincrr/summarize_single_night.py。crontab -n 后增加日检、补画并更新原周一兜底。12/20 22:58 Conda 撤 pytz、升级 Matplotlib/Astropy，已隔离绘图并检查 IERS 新鲜度。代码备份、回放及 cron 存在 v2/runtime/repair_audit/20261222_1539。
