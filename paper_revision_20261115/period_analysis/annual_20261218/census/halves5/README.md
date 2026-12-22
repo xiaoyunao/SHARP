@@ -34,3 +34,19 @@ Phase-folded SHARP light curves for five candidates. Left panels show the photom
 python3 census/halves5/compare.py ~/Desktop/GOTTA_RAA_20261127_final_source.zip
 python3 census/halves5/sensitivity.py
 ```
+
+## 图件和测光数据
+
+[全频段和主峰放大](power.png) · [连续 UTC 时间轴](time.png) · [339 点](photometry.csv) · [谱数据](spectra.csv.gz)
+
+逐夜图按 UTC 月日排列，横轴显示各夜实际曝光中点，纵轴在同一目标内固定。夜内时间轴单独放大，跨夜间隔看连续图。时间图保留原始白光孔径星等，折叠图减去拟合的每夜常数。误差棒为目录测光误差，未加拟合用底噪。色序按日期循环。
+
+[80605](utc_80605.png) · [104179](utc_104179.png) · [159781](utc_159781.png) · [190434](utc_190434.png) · [194592](utc_194592.png)
+
+在光行时改正的发射时刻重算全频段二阶傅里叶谱。频率范围 0.2 至 24 次/日，步长不超过 1/(32T)。纵轴为相对仅拟合夜常数时的加权卡方下降比例。红色标记短周期，青色标记长周期，两处使用相同阶数的谱。右图虚线标记主频两侧相差 1 次/日的位置。峰高不能直接判定物理自转周期。
+
+重建当前全部 400 dpi PNG 时，在年度目录完成原始计算后最后运行以下命令。程序直接加载最终 ZIP 的 panel，调大标记、加粗误差棒并添加端帽，保持测光值和周期不变。
+
+```sh
+python3 census/halves5/figures.py ~/Desktop/GOTTA_RAA_20261127_final_source.zip
+```

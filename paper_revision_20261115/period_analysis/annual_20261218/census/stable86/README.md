@@ -6,6 +6,8 @@
 
 Light curves are folded at the periods in Table 1. Colors identify observing nights within each panel, cycling after ten nights. Vertical bars give individual magnitude errors. The black curves show Fourier fits to relative magnitudes after subtraction of nightly offsets. The magnitude axis is inverted. Each panel gives a local period uncertainty. The rotation labels use a reference-assisted choice of harmonic. Photometric periods leave the rotation ambiguity open.
 
+现有 PNG 的最终样式请在下述计算之后按[新版绘图说明](../halves5/README.md)调用 figures.py。
+
 在 annual_20261218 目录运行，使用 [GOTTA bf7b2ff 的绘图程序](https://github.com/xiaoyunao/gotta-asteroid-known/blob/bf7b2ff/lightcurve_revision_20261127/scripts/plot_paper_lightcurves.py) 的 panel 函数。review339/draw.py 校验其 Git 对象并适配 SHARP 的相对星等、误差和标题。用原始入选点，未添加被剔除的测量。
 
 ```sh
