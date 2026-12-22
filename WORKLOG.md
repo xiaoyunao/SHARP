@@ -1,5 +1,10 @@
 # WORKLOG
 
+## 2026-12-22
+
+- 按桌面 SHARP 论文图表复算 TJN 11/19–12/18 专场。核对四张 PNG 和两份 PDF 与论文目录 SHA，执行 refs.py、analysis.py、compose.py、paper_tables.py、tectonic。23 颗 1467 点，A/B/C 为 1/2/20，17365 双倍附近四阶拟合 12.67197 ± 0.00184 h。参考用缓存 LCDB、DAMIT、巡天与 TESS 表，11554 无参考。
+- 复用 GOTTA 最终 ZIP 和 census/halves5 绘图，按原轴比拼接单折相、全谱及局部、UTC 实测图，三线表与图册存于 outputs/tjn_20261222/paper。盲搜主峰复现，核对折相点及误差棒、谱峰、图表顺序与 PDF 排版。后续优先复核混叠和夜间零点。
+
 ## 2026-12-21
 
 - 17:24:56 恢复 12/21 正式列表。SSH 核对 cron_noon/cron_tick、归档和原图，绘图先缺 pytz，再因 matplotlib.cm.get_cmap 移除失败。确认尚未开拍、队列为空、几何通过，使用 16:59:38 已生成版本，仅本次进程加载缓存 pytz 并适配色图调用，持锁调用 server_publish.publish 完成原表发布。
