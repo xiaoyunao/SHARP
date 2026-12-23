@@ -1,5 +1,7 @@
 # SHARP 反向位移筛选与审核数据
 
+[论文方法说明与公式](POINTING_METHOD.md) · [英文 LaTeX 源文](POINTING_METHOD.tex)
+
 ## 读取位置
 
 正式流程按 Gaia 和质量标志、星表形态、PSF、反向位移、送审数量检查、GIF、审核包的顺序处理。检验只对前面仍为 `pass` 或 `review` 的记录执行一次。GIF 不加任何标识。

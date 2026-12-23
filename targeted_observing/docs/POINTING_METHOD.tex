@@ -1,0 +1,104 @@
+% Manuscript fragment. Requires amsmath. SHARP reverse-shift-1, e5e01cc4.
+\subsection{Rejection of pointing-dependent artifacts}
+
+Some image artifacts move across the detector in the direction opposite
+to the stellar field as the telescope pointing changes. Over a short
+sequence with nearly uniform pointing drift, these artifacts can mimic
+a moving Solar System object. We therefore tested whether the measured
+sky positions were more accurately predicted by field displacement
+than by uniform angular motion. The pipeline applies this test to single-night
+linkages retained for visual inspection after catalog morphology and
+point-spread function screening, before generating the inspection images.
+
+\paragraph{Field displacement and additional detections.}
+For a linkage of $n\geq3$ detections, we adopted detection
+$r=\lfloor n/2\rfloor+1$ in the input order (one-based indexing) as the
+reference. We projected its fixed celestial position onto each exposure
+using the tangent-plane projection and the linear CD matrix of the
+world coordinate system (WCS). Let $\mathbf{f}_i$ denote this projected
+pixel position and $\mathbf{x}_i$ the measured centroid. We defined
+\begin{equation}
+ \mathbf{D}_i=\mathbf{f}_i-\mathbf{f}_r,\qquad
+ \mathbf{S}_i=\mathbf{x}_i-\mathbf{x}_r .
+\end{equation}
+A stationary star has $\mathbf{S}_i\simeq\mathbf{D}_i$, whereas a
+reflected image with approximately unit displacement scale has
+$\mathbf{S}_i\simeq-\mathbf{D}_i$.
+
+We searched the remaining exposures of the same field and night for
+unflagged detections in the Gaia-masked catalogs within a fixed detector
+aperture centered on $\mathbf{x}_r$. We required a PSF magnitude within
+$0.9$ mag (strict inequality) of the linkage median. For each of two
+radii (45 and 55 pixels), we retained only exposures with exactly one
+qualifying detection. We used the radius yielding more such exposures,
+favoring 55 pixels in a tie. Selection did not use residuals from either
+motion model.
+
+We expressed the measured sky offset $\mathbf{p}_i$ in arcseconds using
+the wrapped right ascension difference multiplied by $\cos\delta_r$ and
+the declination difference. To check the local WCS approximation, we
+required
+\begin{equation}
+ \left\|\mathbf{p}_i-3600\,\mathbf{CD}_i
+ (\mathbf{S}_i-\mathbf{D}_i)\right\|\leq 2\,\mathrm{arcsec},
+\end{equation}
+where $\mathbf{CD}_i$ is in degrees per pixel. A failure on an original
+detection prevented rejection by this test. Additional detections
+exceeding the tolerance were discarded.
+
+\paragraph{Reverse displacement.}
+Over the combined set of original and retained additional detections,
+let $\mathbf{a}_i=\mathbf{D}_i-\overline{\mathbf{D}}$ and
+$\mathbf{b}_i=\mathbf{S}_i-\overline{\mathbf{S}}$. We used the
+two-dimensional correlation and residual
+\begin{align}
+ \rho &= \frac{\sum_i\mathbf{a}_i\cdot\mathbf{b}_i}
+ {\sqrt{\sum_i\|\mathbf{a}_i\|^2\sum_i\|\mathbf{b}_i\|^2}},\\
+ R_{\rm rev} &= \sqrt{\left\langle
+ \|\mathbf{a}_i+\mathbf{b}_i\|^2\right\rangle}.
+\end{align}
+We required the diagonal of the bounding box of the field displacements
+to be at least 5 pixels, $\rho\leq-0.92$, and
+$R_{\rm rev}\leq\max(T,0.28\sqrt{\langle\|\mathbf{a}_i\|^2\rangle})$.
+The empirical floor $T$ was 2.5 pixels, increased to 4 pixels when
+at least five additional detections were available and $\rho<-0.96$.
+These conditions alone triggered a warning.
+
+\paragraph{Prediction of the original linkage.}
+For flagged candidates with at least five additional detections spanning
+at least 5 minutes, we fitted two models by unweighted least squares
+using only the additional detections,
+\begin{align}
+ \widehat{\mathbf{p}}_{\rm P}(i)&=\mathbf{c}+\mathbf{A}\mathbf{a}_i,\\
+ \widehat{\mathbf{p}}_{\rm L}(i)&=\mathbf{p}_0+\mathbf{v}(t_i-t_0).
+\end{align}
+Here $\mathbf{A}$ is a free $2\times2$ matrix, and $t_i-t_0$ is the
+elapsed time in minutes from the first original exposure. We required
+both design matrices to have full column rank. For model $m$ and
+detection set $B$, we computed the two-dimensional root-mean-square
+residual
+\begin{equation}
+ E_{m,B}=\left[\frac{1}{|B|}\sum_{i\in B}
+ \|\mathbf{p}_i-\widehat{\mathbf{p}}_m(i)\|^2\right]^{1/2}.
+\end{equation}
+We rejected a linkage only when $E_{\rm P,B}\leq2.5\,\mathrm{arcsec}$
+and $E_{\rm L,B}>2E_{\rm P,B}$ held separately for both the additional
+detections and the original linkage, and the uniform-motion residual on
+the additional detections exceeded $4\,\mathrm{arcsec}$. All other
+linkages retained their previous screening decisions. This procedure
+identifies pointing-dependent behavior without establishing the optical
+origin of an individual artifact.
+
+% Optional retrospective validation paragraph for the historical sample.
+% Remove this paragraph if the manuscript uses a different sample.
+\paragraph{Retrospective evaluation.}
+We replayed the procedure on 6,999 archived linkages submitted for
+visual inspection from 2025 November 15 through 2026 November 15.
+Of these, 227 had at least five additional detections and a field
+displacement span of at least 5 pixels. The screening and fit criteria
+allowed both models to be evaluated for 29 linkages. The procedure
+flagged 22 linkages for rejection (0.31\% of the full sample), all of
+which had previously been rejected by human reviewers. Because the
+sample informed threshold development and the human decisions did not
+identify the physical origin of every artifact, this fraction measures
+the reduction in review volume, not the fraction of ghosts recovered.

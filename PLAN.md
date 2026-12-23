@@ -2,6 +2,8 @@
 
 ## 当前运行与验收（2026-12-23）
 
+- 论文方法与英文稿见 targeted_observing/docs/POINTING_METHOD.md 和 .tex。历史首年使用回放口径，引用前确认论文统计样本与回放日期、筛选版本一致。
+
 - 正式 v2 已启用 pre_gif。首个新夜核对 L4 pointing_check.counts、形态 pass+review 与 GIF/审核包一致，likely 无图，possible 保留；检查 unavailable 和超限夜。网站接入见 targeted_observing/docs/POINTING_CHECK.md。旧版 daily 测试需按 v2 单独适配。
 
 - 526、527、528 及列表均验收。新夜按 32309 回归、IERS、彗星及卫星联合筛查运行。核查首夜 L4 extra_ephemeris、单夜状态及 guard.log，补充筛查降级须复核。观测列表绘图失败只补图。
