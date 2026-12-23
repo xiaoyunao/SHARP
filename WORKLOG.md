@@ -1,5 +1,9 @@
 # WORKLOG
 
+## 2026-12-23
+
+- SSH 只读核查 21、22 日 submit 与 review 一致，标真 9/98、2/32。outputs/review_20261221_22 运行 nearest.py、check.py、diagnose.py、fit.py，逐帧查 L4 星历及 L1/L2。21 日扩展检出重叠为三组，22 日 36I 跟随反向跳变，均疑似伪像。36L 十帧高斯中心逐帧留一，指向与匀速 RMS 1.56″、3.08″，偏向伪像，保留复核。未改标记。
+
 ## 2026-12-22
 
 - 复核 12/20–21。smtgpu 按 528 回放的 37 个检测点从 20 日 L4 unknown 和审核包剔除 (32309) 的 504/508/512/518/522，未重做 known。备份 v2/runtime/repair_audit/20261222_1550。21 日 Slurm 529 全量重跑 423 帧，225 颗共 1136 条，彗星和卫星无新增排除。Python 比对 ID、曝光、objID、形态摘要、tar 和 CSV 通过，20 日保留 73 票，21 日 98 条待审。两夜 complete，MPC hold。
