@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+- 作者从 gallery 的十条历史 pass 轨迹选图后再替换 §5.3，现有 case 96 暂留。
 - §5.3 使用 paper_v3_cutout/candidate_case96.pdf，替换段落与图注见同目录 README。候选身份待定。
 
 ## 2026-12-22
