@@ -1,5 +1,7 @@
 # smt_asteroid
 
+正式未知审核包在 `heliolincrr/review_packages/<night>/<night>_pointing_check.csv` 和 manifest 的 `pointing_check` 提供反向位移诊断。`likely` 表示指向模型在其他曝光和留出的原轨迹上均明显优于匀速模型，建议复核鬼像。`possible` 仅提示反向相关，可能是真天体。`no_signature` 表示未发现这种特征，其余状态表示无法可靠判断。诊断不改变候选、GIF、两列投票表或上报。测试命令为 `python3 -m pytest -q heliolincrr/tests/test_pointing_check.py heliolincrr/tests/test_unknown_morphology.py`。
+
 本仓库的 `survey/`、`known_asteroid/`、`heliolincrr/` 保持服务器实际运行版本。
 另有用户于2026-11-03授权的独立本地研发模式 `targeted_observing/`，用于晨昏搜寻与木星特洛伊监测；服务器v2见下方更新。
 

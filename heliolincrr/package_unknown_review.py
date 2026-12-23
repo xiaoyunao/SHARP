@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from collections import Counter
 import json
 import shutil
 import tarfile
@@ -275,6 +276,20 @@ def write_review_ades_fits(args: argparse.Namespace, catalog: Path, out_dir: Pat
     return str(fits_path), len(obs_rows), report
 
 
+def pointing_diagnostics(detail_path, mask_dir, tracklets):
+    """Optional audit. A failed check must never suppress a review candidate."""
+    try:
+        from heliolincrr.pointing_check import annotate, VERSION
+        results = annotate(detail_path, mask_dir)
+        if results.keys() != set(tracklets):
+            raise ValueError("Pointing diagnostics and review IDs disagree")
+        return results, {"version": VERSION, "mode": "advisory",
+                         "counts": dict(Counter(r["status"] for r in results.values()))}
+    except Exception as exc:
+        return ({key: {"status": "unavailable"} for key in tracklets},
+                {"mode": "advisory", "error": f"{type(exc).__name__}: {exc}"[:320]})
+
+
 def build_package(args: argparse.Namespace) -> dict[str, Any]:
     night = str(args.night)
     processed_root = Path(args.processed_root)
@@ -306,6 +321,9 @@ def build_package(args: argparse.Namespace) -> dict[str, Any]:
     review_ades_fits, review_ades_rows, digest2_report = write_review_ades_fits(args, catalog, out_dir)
     review_full_fits, review_full_rows = write_review_detail_fits(args, rows, out_dir)
 
+    pointing, pointing_summary = pointing_diagnostics(
+        review_full_fits, Path(args.root_out) / night / "mask_gaia",
+        [safe_trk_sub(row) for row in rows])
     copied = 0
     missing = 0
     review_rows: list[dict[str, Any]] = []
@@ -332,6 +350,7 @@ def build_package(args: argparse.Namespace) -> dict[str, Any]:
         manifest_rows.append(
             {
                 "tracklet_id": trk_sub,
+                "pointing_check": pointing[trk_sub],
                 "morphology_status": measurement['status'],
                 "morphology_reason": measurement.get('reason', ''),
                 "digest2": digest2_report["scores"].get(trk_sub),
@@ -359,8 +378,21 @@ def build_package(args: argparse.Namespace) -> dict[str, Any]:
         writer.writeheader()
         writer.writerows(review_rows)
 
+    # Keep the two-column voting file unchanged. Diagnostics are separate.
+    diagnostics = out_dir / f"{night}_pointing_check.csv"
+    columns = ["tracklet_id", "linkage_id", "status", "extra", "correlation",
+               "span_px", "reverse_rms_px", "pointing_arcsec", "linear_arcsec",
+               "pointing_train", "linear_train", "error"]
+    with diagnostics.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=columns, extrasaction="ignore")
+        writer.writeheader()
+        for entry in manifest_rows:
+            writer.writerow({"tracklet_id": entry["tracklet_id"], "linkage_id": entry["linkage_id"],
+                             **entry["pointing_check"]})
+
     manifest = {
         "night": night,
+        "pointing_check": pointing_summary,
         "morphology_policy": morphology['policy']['version'],
         "review_routing_policy": ROUTING_VERSION,
         "morphology_report_sha256": digest(paths_for(night, processed_root)['report'].read_bytes()),

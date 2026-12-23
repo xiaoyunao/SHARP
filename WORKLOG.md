@@ -2,6 +2,9 @@
 
 ## 2026-12-23
 
+- 反向位移年度回放并部署。smtgpu v2/runtime/pointing_annual_20261223 下 sbatch 974/977/978/980，366 日、172 夜、6,999 条送审。初版 14 条，拥挤场改用 45/55 px 唯一匹配更多的一档并放宽长序列散差后 22 条强疑似均人判假。1,659 条已知和 C/2025 V2 有弱提示，禁止据此自动删。补回已知源 24,747 段具备足够补点和位移，强疑似 0。详见 outputs/pointing_annual_20261223/README.md。
+- heliolincrr/pointing_check.py、package_unknown_review.py、tests/test_pointing_check.py 已部署并比对 SHA。979/981/982 三夜对照及两夜隔离打包通过，复用既有 FITS，投票逐字节保留。py_compile、pytest 定向 21 项和服务器 5 项通过。全套本机缺 digest2，服务器离线独立环境 40 项通过。旧 daily 4 项在改动前同样失败，测试仍依赖 v1 脚本和服务器路径。后续检查首个自动夜诊断和耗时。
+
 - SSH 只读核查 21、22 日 submit 与 review 一致，标真 9/98、2/32。outputs/review_20261221_22 运行 nearest.py、check.py、diagnose.py、fit.py，逐帧查 L4 星历及 L1/L2。21 日扩展检出重叠为三组，22 日 36I 跟随反向跳变，均疑似伪像。36L 十帧高斯中心逐帧留一，指向与匀速 RMS 1.56″、3.08″，偏向伪像，保留复核。未改标记。
 
 ## 2026-12-22
