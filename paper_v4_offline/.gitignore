@@ -1,0 +1,6 @@
+/private/
+__pycache__/
+/pixels/
+/restored/
+/blind/
+*.log
