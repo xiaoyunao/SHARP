@@ -1,5 +1,9 @@
 # WORKLOG
 
+## 2026-12-23
+
+- §5.3 case 73。paper_v3_cutout/render_candidate.py --check-only 后只读站端三张 L1。整像素峰值对齐受取整影响，改以去背景质心对公共天球中心核验。三颗场星偏移中位 0.36 px，目标偏移 ≤0.24 px。核对 PDF 三幅原生尺寸、复绘像素和 SHA。
+
 ## 2026-12-22
 
 - 更新 SHARP 86 颗图件。halves5/figures.py 使用桌面 GOTTA 最终 ZIP 重画，增强标记与误差棒，补全频谱、UTC 总图和逐夜图。验证 339 点、54 个目标夜、各峰频率与表相符，检查 400 dpi PNG。
