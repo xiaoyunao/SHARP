@@ -213,11 +213,11 @@ def _process(night,config):
                      '--summary-json',work/'analysis'/f'{night}_single_night_summary.json',
                      '--history',base/'data/heliolincrr/trksub_history.jsonl'],config,cwd=unknown)
             run([py,unknown/'unknown_morphology.py',night,'--processed-root',config['processed_root'],
-                 '--gaia-dir',config['gaia_dir'],'--workers',min(workers,4)],config,cwd=unknown)
+                 '--gaia-dir',config['gaia_dir'],'--mask-dir',work/'mask_gaia','--workers',min(workers,4)],config,cwd=unknown)
             limited=run([py,unknown/'check_unknown_review_count.py',night,'--processed-root',config['processed_root'],
                          '--maximum',config['max_unknown_review']],config,cwd=unknown,acceptable=(20,))==20
             if not limited:
-                run([py,unknown/'plot_unknown_links.py',night,'--processed-root',config['processed_root'],
+                run([py,unknown/'plot_unknown_links.py',night,'--reviewable-only','--processed-root',config['processed_root'],
                      '--root-out',base/'data/heliolincrr','--plot-root',unknown/'plots'],config,cwd=unknown)
             result.update(search_complete=True,review_limited=limited);write_json(state,result)
             return finish_outputs(night,config,result,limited)

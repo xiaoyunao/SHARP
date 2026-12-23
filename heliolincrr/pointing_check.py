@@ -1,4 +1,4 @@
-"""Advisory reverse-motion check for review packages. Never changes votes."""
+"""Reverse-motion diagnostics for pre-GIF screening and legacy packages."""
 from collections import defaultdict
 from pathlib import Path
 import re
@@ -83,11 +83,15 @@ def check(points, meta, nearby):
     scatter = rms(a+b)
     result = dict(status='insufficient', extra=len(a)-n, correlation=round(corr, 4),
                   span_px=round(float(span), 2), reverse_rms_px=round(scatter, 3))
+    result['radius_px'] = 45 if len(narrow) > len(wide) else 55
+    result['extra_span_min'] = round(float(np.ptp(frames[n:, 0])*1440), 3) if len(a) > n else 0.
     if span < 5:
         return result
     # A non-unit reflection scale can cause large excursions on long series.
     tolerance = 4.0 if len(a)-n >= 5 and corr < -.96 else 2.5
-    if corr > -.92 or scatter > max(tolerance, .28*rms(a)):
+    limit = max(tolerance, .28*rms(a))
+    result['reverse_limit_px'] = round(limit, 3)
+    if corr > -.92 or scatter > limit:
         return dict(result, status='no_signature')
     result['status'] = 'possible'
     if len(a)-n < 5:
@@ -176,8 +180,12 @@ def annotate(detail_path, mask_dir):
     with fits.open(detail_path) as hdus:
         for key, names, values in detail_groups(hdus[1].data):
             by_field[field(names[0])].append((key, names, values))
+    return evaluate_groups(by_field, sorted(mask_dir.glob('*fits*')))
+
+
+def evaluate_groups(by_field, paths):
     files = defaultdict(list)
-    for path in sorted(mask_dir.glob('*fits*')):
+    for path in paths:
         files[field(path.name)].append(path)
     output = {}
     for name, group in by_field.items():

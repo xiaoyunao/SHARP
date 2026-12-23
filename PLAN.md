@@ -2,7 +2,7 @@
 
 ## 当前运行与验收（2026-12-23）
 
-- 已部署审核包反向位移提示。下一自动夜检查 pointing_check.csv 和 manifest 计数、人工票及打包耗时。独立新夜核查 likely 和 possible，三点反向会命中已知真目标，保留全部送审。旧版 daily 测试需按 v2 单独适配。
+- 正式 v2 已启用 pre_gif。首个新夜核对 L4 pointing_check.counts、形态 pass+review 与 GIF/审核包一致，likely 无图，possible 保留；检查 unavailable 和超限夜。网站接入见 targeted_observing/docs/POINTING_CHECK.md。旧版 daily 测试需按 v2 单独适配。
 
 - 526、527、528 及列表均验收。新夜按 32309 回归、IERS、彗星及卫星联合筛查运行。核查首夜 L4 extra_ephemeris、单夜状态及 guard.log，补充筛查降级须复核。观测列表绘图失败只补图。
 - 20 日 5 条已知重复已剔除，保留 3 真 70 假，3 条疑似指向伪像待复核。21、22 日人审完成，11 条均无可靠新目标，000036L 可用不同指向补验。旧年按需使用同期星历独立核查。MPC 保持暂停。

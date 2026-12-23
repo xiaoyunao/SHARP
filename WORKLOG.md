@@ -2,6 +2,9 @@
 
 ## 2026-12-23
 
+- 11:08 部署反向位移强疑似前置拒绝。修改 heliolincrr/{unknown_morphology,pointing_check,plot_unknown_links,package_unknown_review}.py、targeted_observing/server_pipeline.py、新增 test_pointing_routing.py 和 docs/POINTING_CHECK.md。原绘图直接读原始表，现正式命令 --reviewable-only 与数量、打包共用 reviewable_rows。旧报告照原决定，原始轨迹留存。
+- smtgpu v2/runtime/pointing_gate_20261223 中 sbatch 983 首次隔离计数误导入线上旧模块，被版本校验拦住。改用暂存目录计数入口，984 两夜从原始轨迹、L1/L2、Gaia、PSF 至 GIF、digest2、ADES、tar 通过。21 日 98→82、22 日 32→30，8 条弱全部保留。verify.py 部署前后核对 112 个 GIF 字节、投票和 ID，历史正式包未改。py_compile、本地 pytest 71 项及线上 unittest 8 项通过。原代码在 original/，MPC hold 保留。下次验收首个新夜。
+
 - 反向位移年度回放并部署。smtgpu v2/runtime/pointing_annual_20261223 下 sbatch 974/977/978/980，366 日、172 夜、6,999 条送审。初版 14 条，拥挤场改用 45/55 px 唯一匹配更多的一档并放宽长序列散差后 22 条强疑似均人判假。1,659 条已知和 C/2025 V2 有弱提示，禁止据此自动删。补回已知源 24,747 段具备足够补点和位移，强疑似 0。详见 outputs/pointing_annual_20261223/README.md。
 - heliolincrr/pointing_check.py、package_unknown_review.py、tests/test_pointing_check.py 已部署并比对 SHA。979/981/982 三夜对照及两夜隔离打包通过，复用既有 FITS，投票逐字节保留。py_compile、pytest 定向 21 项和服务器 5 项通过。全套本机缺 digest2，服务器离线独立环境 40 项通过。旧 daily 4 项在改动前同样失败，测试仍依赖 v1 脚本和服务器路径。后续检查首个自动夜诊断和耗时。
 

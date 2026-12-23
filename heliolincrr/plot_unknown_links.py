@@ -37,6 +37,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--root-out", default="/pipeline/xiaoyunao/data/heliolincrr")
     ap.add_argument("--plot-root", default="/pipeline/xiaoyunao/heliolincrr/plots")
     ap.add_argument("--rr-subdir", default="rr_links")
+    ap.add_argument("--reviewable-only", action="store_true", help="Use validated pass + review rows")
     ap.add_argument("--catalog", default=None, help="Optional unknown-link catalog JSON (default: /processed1/<night>/L4/<night>_unknown_links.json)")
     ap.add_argument("--gif-size", type=int, default=280)
     ap.add_argument("--gif-duration", type=float, default=0.6)
@@ -108,8 +109,12 @@ def parse_unknown_catalog(
     night: str,
     limit_links: int,
     linkage_ids: set[int],
+    reviewable_only: bool = False,
 ) -> tuple[list[dict[str, object]], dict[str, dict[str, object]]]:
     rows = json.loads(catalog_path.read_text(encoding="utf-8"))
+    if reviewable_only:
+        from unknown_review_gate import reviewable_rows
+        rows, _ = reviewable_rows(night, processed_root, rows)
     if linkage_ids:
         rows = [row for row in rows if int(row["linkage_id"]) in linkage_ids]
     if limit_links > 0:
@@ -269,6 +274,7 @@ def main() -> None:
         night=night,
         limit_links=int(args.limit_links),
         linkage_ids=set(args.linkage_id),
+        reviewable_only=args.reviewable_only,
     )
     if not rows:
         summary_path = out_dir / f"{night}_unknown_link_summary.json"

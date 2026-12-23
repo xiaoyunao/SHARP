@@ -24,7 +24,7 @@ import tempfile
 import numpy as np
 from astropy.io import fits
 from astropy.table import Table
-from targeted_observing.catalog_names import IMAGE_SUFFIXES, catalog_path, image_path
+from targeted_observing.catalog_names import IMAGE_SUFFIXES, catalog_path, catalog_name, image_path
 from targeted_observing.l1_image import image_pixels, science_hdu
 from scipy.ndimage import map_coordinates, shift
 from scipy.optimize import least_squares
@@ -33,6 +33,7 @@ from scipy.spatial import cKDTree
 from heliolincrr import gaia_candidate_gate
 from heliolincrr.catalog_quality import FLAG_COLUMNS, clean_flags
 
+PRE_POINTING_ENGINE_SHA256 = 'c937dd2a8416971ef30dbc33fb5a7afd0b6f8cefc1b55c3a1f7b3c28c92b993d'
 PRE_GAIA_ENGINE_SHA256 = "2ef22fb5bcee6b765d840d215494d817351a0ad1959b438abcfdc7ae04f1c773"
 PRE_QUALITY_ENGINE_SHA256 = "fd5d6df1c4804bb9ecde44d522f03e94edbe8c95d345d26332e90d6fbbf15aab"
 PRE_QUALITY_MASK_SHA256 = "e76cd0b11d959bd3031dbc0bc471477b70dc0668a9734c0fed3ce9f12d822ef6"
@@ -150,6 +151,10 @@ def catalog_frame(task) -> dict:
         xy = np.column_stack([numeric(table, 'X_Win'), numeric(table, 'Y_Win')])
         fwhm, ann = numeric(table, 'FWHM'), numeric(table, 'Class_ANN')
         quality = clean_flags(table)
+        try:
+            sky_mag = np.column_stack([numeric(table, name) for name in ('RA_Win', 'DEC_Win', 'Mag_PSF')])
+        except (KeyError, ValueError, TypeError):
+            sky_mag = None
         good = (quality & (ann > .9)
                 & (numeric(table, 'Mag_PSF') > 14) & (numeric(table, 'Mag_PSF') < 19)
                 & (numeric(table, 'MagErr_PSF') < .05) & (fwhm > 0)
@@ -163,6 +168,8 @@ def catalog_frame(task) -> dict:
                 result['reason'] = 'missing_or_duplicate_objID'
                 continue
             i = int(where[0])
+            if sky_mag is not None and np.isfinite([*xy[i], *sky_mag[i]]).all():
+                result['_pointing'] = [oid, *xy[i], *sky_mag[i], 0]
             result['quality_flags'] = {}
             for name in FLAG_COLUMNS:
                 if name in table.colnames:
@@ -364,7 +371,7 @@ def read_current_report(night: str, processed_root: Path) -> dict:
     paths = paths_for(night, processed_root)
     report = json.loads(paths['report'].read_text())
     gaia = report.get('gaia')
-    engines = {digest(Path(__file__).read_bytes()), PRE_FPACK_ENGINE_SHA256}
+    engines = {digest(Path(__file__).read_bytes()), PRE_FPACK_ENGINE_SHA256, PRE_POINTING_ENGINE_SHA256}
     if report.get('quality') is None:
         engines.add(PRE_QUALITY_ENGINE_SHA256)
     if gaia is None:
@@ -413,7 +420,49 @@ def quality_policy():
                 engine_sha256=digest(Path(__file__).with_name('catalog_quality.py').read_bytes()))
 
 
-def screen_night(night: str, processed_root=Path('/processed1'), workers=4, force=False, gaia_dir=None) -> dict:
+def pointing_inputs(directory):
+    paths = sorted(Path(directory).glob('*fits*'))
+    stats = [signature(path) for path in paths]
+    return paths, dict(directory=str(Path(directory).resolve()), frames=len(paths),
+                       masks_sha256=row_hash(stats),
+                       engine_sha256=digest(Path(__file__).with_name('pointing_check.py').read_bytes()))
+
+
+def screen_pointing(candidates, directory):
+    """Decide once, before publishing either the screened catalog or GIFs."""
+    eligible = [r for r in candidates if r['status'] in ('pass', 'review')]
+    summary = {'mode': 'pre_gif', 'eligible': len(eligible)}
+    try:
+        from heliolincrr import pointing_check
+        files, inputs = pointing_inputs(directory)
+        summary.update(version=pointing_check.VERSION, inputs=inputs)
+        groups = defaultdict(list)
+        for record in eligible:
+            obs = record['observations']
+            if not obs or any('_pointing' not in o for o in obs):
+                continue
+            names = [catalog_name(o['image_name']) for o in obs]
+            values = np.asarray([o['_pointing'] for o in obs], float)
+            groups[pointing_check.field(names[0])].append((record['row_sha256'], names, values))
+        results = pointing_check.evaluate_groups(groups, files)
+        if pointing_inputs(directory)[1] != inputs:
+            raise RuntimeError('Mask inputs changed during pointing check')
+        json.dumps(results, allow_nan=False)
+    except Exception as exc:
+        # No new veto when the optional diagnostics are unavailable.
+        summary['error'] = f'{type(exc).__name__}: {exc}'[:240]
+        results = {r['row_sha256']: {'status': 'unavailable'} for r in eligible}
+    for record in eligible:
+        check = results.get(record['row_sha256'], {'status': 'insufficient'})
+        record['pointing_check'] = check
+        if check['status'] == 'likely':
+            record.update(pre_pointing_status=record['status'], pre_pointing_reason=record['reason'],
+                          status='reject', reason='pointing_reverse_motion')
+    summary['counts'] = dict(Counter(r['pointing_check']['status'] for r in eligible))
+    return summary
+
+
+def screen_night(night: str, processed_root=Path('/processed1'), workers=4, force=False, gaia_dir=None, mask_dir=None) -> dict:
     processed_root = Path(processed_root)
     paths = paths_for(night, processed_root)
     gaia = gaia_policy(gaia_dir)
@@ -425,7 +474,13 @@ def screen_night(night: str, processed_root=Path('/processed1'), workers=4, forc
             try:
                 report = read_current_report(night, processed_root)
                 if report.get('gaia') == gaia and report.get('quality') == quality_policy():
-                    return report
+                    old = report.get('pointing_check')
+                    if mask_dir is None and old is None:
+                        return report
+                    if (mask_dir is not None and old and not old.get('error')
+                            and not old['counts'].get('unavailable')
+                            and old.get('inputs') == pointing_inputs(mask_dir)[1]):
+                        return report
             except (OSError, ValueError, KeyError, TypeError):
                 pass
         raw_bytes = paths['raw'].read_bytes()
@@ -527,6 +582,10 @@ def screen_night(night: str, processed_root=Path('/processed1'), workers=4, forc
                 reason = {'pass': 'both_stages_normal', 'reject': 'psf_majority_abnormal',
                           'review': 'psf_evidence_insufficient'}[record['status']]
             record.setdefault('reason', reason)
+        pointing = screen_pointing(candidates, mask_dir) if mask_dir is not None else None
+        for record in candidates:
+            for obs in record['observations']:
+                obs.pop('_pointing', None)
         if paths['raw'].read_bytes() != raw_bytes or any(s != signature(Path(s['path'])) for s in inputs.values()):
             raise RuntimeError('Inputs changed during screening; outputs not published')
         passed = [row for row, record in zip(rows, candidates) if record['status'] == 'pass']
@@ -545,6 +604,8 @@ def screen_night(night: str, processed_root=Path('/processed1'), workers=4, forc
                   'n_candidates': len(rows), 'n_catalog_frames': len(frame_ids), 'n_psf_frames': len(psf_ids),
                   'outputs': {k: {'path': str(paths[k]), 'sha256': digest(paths[k].read_bytes())}
                               for k in ('passed', 'quarantine')}, 'candidates': candidates}
+        if pointing is not None:
+            report['pointing_check'] = pointing
         # The report is the last-written commit marker for both output catalogs.
         atomic_json(paths['report'], report)
         return report
@@ -556,11 +617,14 @@ def main():
     ap.add_argument('--processed-root', type=Path, default=Path('/processed1'))
     ap.add_argument('--workers', type=int, default=4)
     ap.add_argument('--gaia-dir', type=Path, help='reject candidates repeatedly near the same Gaia star')
+    ap.add_argument('--mask-dir', type=Path, help='Night mask_gaia directory for pre-GIF screening')
     ap.add_argument('--force', action='store_true')
     args = ap.parse_args()
     if not 1 <= args.workers <= 16:
         ap.error('--workers must be between 1 and 16')
-    report = screen_night(args.night, args.processed_root, args.workers, args.force, args.gaia_dir)
+    report = screen_night(args.night, args.processed_root, args.workers, args.force, args.gaia_dir, args.mask_dir)
+    if 'pointing_check' in report:
+        print(json.dumps(report['pointing_check']), flush=True)
     print(json.dumps({k: report[k] for k in ('night', 'n_candidates', 'counts', 'n_psf_frames')}), flush=True)
 
 

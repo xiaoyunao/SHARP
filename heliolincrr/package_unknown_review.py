@@ -321,9 +321,14 @@ def build_package(args: argparse.Namespace) -> dict[str, Any]:
     review_ades_fits, review_ades_rows, digest2_report = write_review_ades_fits(args, catalog, out_dir)
     review_full_fits, review_full_rows = write_review_detail_fits(args, rows, out_dir)
 
-    pointing, pointing_summary = pointing_diagnostics(
-        review_full_fits, Path(args.root_out) / night / "mask_gaia",
-        [safe_trk_sub(row) for row in rows])
+    if 'pointing_check' in morphology:
+        pointing_summary = morphology['pointing_check']
+        pointing = {safe_trk_sub(row): measurements[row_hash(row)]['pointing_check'] for row in rows}
+    else:
+        # Archived, already screened nights retain their original selection.
+        pointing, pointing_summary = pointing_diagnostics(
+            review_full_fits, Path(args.root_out) / night / "mask_gaia",
+            [safe_trk_sub(row) for row in rows])
     copied = 0
     missing = 0
     review_rows: list[dict[str, Any]] = []
@@ -382,7 +387,7 @@ def build_package(args: argparse.Namespace) -> dict[str, Any]:
     diagnostics = out_dir / f"{night}_pointing_check.csv"
     columns = ["tracklet_id", "linkage_id", "status", "extra", "correlation",
                "span_px", "reverse_rms_px", "pointing_arcsec", "linear_arcsec",
-               "pointing_train", "linear_train", "error"]
+               "pointing_train", "linear_train", "error", "radius_px", "extra_span_min", "reverse_limit_px"]
     with diagnostics.open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
