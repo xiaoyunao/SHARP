@@ -2,7 +2,7 @@
 
 ## 2026-12-23
 
-- §5.3 采用 paper_v3_cutout/fig08_candidate.pdf，case 73 未证认，保留原帧竖纹。无需替换备选或改动其他分析。
+- §5.3 使用 paper_v3_cutout/candidate_case96.pdf，替换段落与图注见同目录 README。候选身份待定。
 
 ## 2026-12-22
 

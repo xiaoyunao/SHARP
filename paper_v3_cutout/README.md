@@ -1,26 +1,32 @@
-# SHARP §5.3 · Case 73
+# SHARP §5.3 · Case 96
 
-[Figure 8](fig08_candidate.pdf) · [Verification](fig08_candidate.json) · [Renderer](render_candidate.py)
+[Figure 8](candidate_case96.pdf) · [Verification](candidate_case96.json) · [Renderer](render_candidate.py)
 
-**Suggested caption.** Three 30 s white-light exposures of the same field on 2026 September 10. Green reticles mark the measured locations of an unidentified moving source. The labels give UTC exposure midpoints rounded to the nearest second and measured white-light magnitudes. The source moved 21.27 arcsec in 60.55 min. Each panel spans 181 native pixels per side (about 209 arcsec) and is centered on the second measured position. The vertical feature to the right of the source is present in the calibrated frames.
+### Replacement paragraph for §5.3
 
-## Verification
+Figure 8 shows a moving-source candidate observed on 2026 October 13. In three 30 s exposures, the source moved 7.92 and 16.38 arcsec relative to its first position, spanning 61.26 min at a mean apparent rate of 16.0 arcsec per hour. Its white-light magnitude ranged from 18.73 to 18.81. The source passed the historical morphology screen and visual review. Its identity remains unresolved, and we do not count this single-night tracklet as a discovery.
 
-The historical review retained track 00001vy, linkage 1316. Its identity remains unresolved. Annual measurements at c75eb3c6 and review tables at 5c360a4d agree with the selected detections. The PSF values below are archived width_scale values from serial-morphology-psf-20261011, not catalog FWHM ratios.
+### Caption
 
-| Frame | objID | UTC midpoint | W | Offset (arcsec) | PSF scale | Centroid offset (px) |
-|---|---:|---|---:|---:|---:|---:|
-|0299|17550|18:00:48.5220|18.380|0|1.159|0.239|
-|0321|17338|18:31:06.7465|18.226|11.473|1.278|0.089|
-|0343|16917|19:01:21.6135|18.256|21.272|1.181|0.059|
+Three consecutive visits to the same field on 2026 October 13, ordered by time from left to right. Green reticles mark the measured positions of the candidate. Labels give the UTC exposure midpoints rounded to the nearest second and the white-light magnitudes. Each panel spans 181 native pixels (about 209 arcsec) per side and is centered on the second measured position. The same linear stretch relative to the local sky and noise is used throughout.
 
-All three IMG headers agree with the tabulated times within 1 ms. Native plate scale is 1.154 arcsec/pixel. The panels use individual grayscale ZScale limits without interpolation, pixel repair or background replacement. The median maximum displacement from the first frame for three common stellar centroids is 0.36 pixel relative to the shared center. The target is visible in each frame with no obvious blend or isolated bad pixel at the marker. The nearest column with at least 20 excursions above 10 robust sky deviations in absolute value is 18.96 pixels away. These checks establish image quality and motion only.
+### Checks
 
-## Reproduce
+Case 96, track 00001L5, linkage 223, field 1453. The annual measurements and historical review agree on the selected track. No per-frame PSF width ratios are asserted. A bright star is visible below and to the left, well away from the reticles. No conspicuous bad column crosses the target. The image alone cannot exclude every optical artifact.
 
-From the repository root on the authorized station, set L1 to the 20260910 calibrated directory. Requires Python 3, NumPy, Astropy and Matplotlib. Choose a fresh output path.
+| Frame | objID | UTC midpoint | W | Offset (arcsec) | Centroid offset (px) |
+|---|---:|---|---:|---:|---:|
+|0090|3249|12:31:59.8775|18.807|0|0.179|
+|0112|3410|13:02:36.1345|18.732|7.920|0.212|
+|0134|3253|13:33:15.6210|18.790|16.381|0.162|
+
+Header midpoints agree to within 1 ms. The median maximum displacement of eight common field peaks relative to the first image is 0.42 pixel. The plate scale is 1.1544 arcsec per pixel. Display limits are the median minus 1.65 and plus 3.9 robust sky deviations. The JSON also retains the initial ZScale estimates. No interpolation, filtering, masking or pixel repair was applied.
+
+### Reproduction
+
+From the repository root on the authorized station, set L1 to the 20261013 calibrated directory. Requires Python 3, NumPy, Astropy and Matplotlib. Use a fresh output location.
 
 ```sh
-python3 paper_v3_cutout/render_candidate.py --repo . --case 73 --check-only
-python3 paper_v3_cutout/render_candidate.py --repo . --case 73 --l1 "$L1" --out /tmp/sharp-case73-reproduction/fig08_candidate.pdf
+python3 paper_v3_cutout/render_candidate.py --repo . --case 96 --check-only
+python3 paper_v3_cutout/render_candidate.py --repo . --case 96 --l1 "$L1" --out /tmp/sharp-case96-reproduction/candidate_case96.pdf
 ```

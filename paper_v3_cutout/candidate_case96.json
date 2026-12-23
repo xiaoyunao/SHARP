@@ -1,0 +1,114 @@
+{
+  "case_id": 96,
+  "night": "20261013",
+  "qa": {
+    "common_field_peaks": 8,
+    "median_max_field_offset_px": 0.41725229842443806,
+    "span_min": 61.26239166666652
+  },
+  "native_side_pixels": 181,
+  "frames": [
+    {
+      "image": "OBJ_MP_1453_0090.fits.gz",
+      "objID": 3249,
+      "mid_UTC": "2026-10-13T12:31:59.877500",
+      "W": 18.807453,
+      "distance_from_first_arcsec": 0.0,
+      "common_center_xy_native_0": [
+        90.41100254969479,
+        89.74721068033045
+      ],
+      "header_minus_table_s": -9.592326932761353e-12,
+      "extension": "IMG",
+      "exptime_s": 30.00300000000351,
+      "marker_xy_native_0": [
+        84.03691833607172,
+        92.2841581871819
+      ],
+      "pixel_scale_arcsec": 1.154416550069409,
+      "zscale": [
+        1004.4912719726562,
+        1282.4864287332248
+      ],
+      "sha256_chip": "4f5bc929e1748d813688987345d4feed4d3d414de4769aba8e4c3a6ca06e8187",
+      "centroid_offset_px": 0.17890646532373713,
+      "peak_over_sky_rms": 3.378460645675659,
+      "nearest_excursion_column_px": 13.036918336071722,
+      "high_pixels_inside_4px": 2,
+      "display_limits": [
+        1040.8503016471864,
+        1213.0737920761107
+      ],
+      "display_sky": 1092.0518798828125,
+      "display_robust_sigma": 31.031259536743164
+    },
+    {
+      "image": "OBJ_MP_1453_0112.fits.gz",
+      "objID": 3410,
+      "mid_UTC": "2026-10-13T13:02:36.134500",
+      "W": 18.732285,
+      "distance_from_first_arcsec": 7.919815104791638,
+      "common_center_xy_native_0": [
+        90.4562287336048,
+        89.84562966567205
+      ],
+      "header_minus_table_s": 0.0,
+      "extension": "IMG",
+      "exptime_s": 30.002999999993918,
+      "marker_xy_native_0": [
+        90.4562287336048,
+        89.84562966567205
+      ],
+      "pixel_scale_arcsec": 1.154371128900686,
+      "zscale": [
+        942.9620971679688,
+        1240.1221025332406
+      ],
+      "sha256_chip": "0bfd8fb981a7f9bd8af1c3c4cb3538786326732882b2363b2e3bd70867c15675",
+      "centroid_offset_px": 0.21209794775929244,
+      "peak_over_sky_rms": 3.7102203369140625,
+      "nearest_excursion_column_px": 19.456228733604803,
+      "high_pixels_inside_4px": 2,
+      "display_limits": [
+        996.797424030304,
+        1163.8560464859008
+      ],
+      "display_sky": 1046.4635009765625,
+      "display_robust_sigma": 30.10065269470215
+    },
+    {
+      "image": "OBJ_MP_1453_0134.fits.gz",
+      "objID": 3253,
+      "mid_UTC": "2026-10-13T13:33:15.621000",
+      "W": 18.789902,
+      "distance_from_first_arcsec": 16.381432981616438,
+      "common_center_xy_native_0": [
+        90.05400828719394,
+        90.05211753936601
+      ],
+      "header_minus_table_s": 0.0,
+      "extension": "IMG",
+      "exptime_s": 30.0020000000071,
+      "marker_xy_native_0": [
+        96.83826805747503,
+        87.27660170192894
+      ],
+      "pixel_scale_arcsec": 1.154406478326486,
+      "zscale": [
+        957.1854858398438,
+        1235.5832870067445
+      ],
+      "sha256_chip": "369f890817be241a76edc4407eeb541509908cadeadbe14f9122667293c92792",
+      "centroid_offset_px": 0.16226696084310135,
+      "peak_over_sky_rms": 3.11142635345459,
+      "nearest_excursion_column_px": 25.838268057475034,
+      "high_pixels_inside_4px": 1,
+      "display_limits": [
+        996.5078685760498,
+        1162.7428428649903
+      ],
+      "display_sky": 1045.9290771484375,
+      "display_robust_sigma": 29.952247619628906
+    }
+  ]
+}

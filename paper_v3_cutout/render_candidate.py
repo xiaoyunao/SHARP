@@ -193,7 +193,7 @@ def draw(chips, frames, path):
     fig = plt.figure(figsize=(width/72,height/72), facecolor="black")
     for i,(chip,r) in enumerate(zip(chips,frames)):
         ax = fig.add_axes([((i+.5)*width/3-size/2)/width,margin/height,size/width,size/height])
-        vmin,vmax = r["zscale"]
+        vmin,vmax = r.get("display_limits", r["zscale"])
         ax.imshow(chip,origin="lower",cmap="gray",vmin=vmin,vmax=vmax,
                   interpolation="none",resample=False)
         x,y = r["marker_xy_native_0"]
@@ -214,9 +214,9 @@ def main():
     ap.add_argument("--repo",type=Path,default=Path("."),
                     help="SHARP checkout including 5c360a4d and the annual tables")
     ap.add_argument("--l1",type=Path,help="Actual L1 directory for the night, or a copy of the three full L1 frames")
-    ap.add_argument("--case",type=int,choices=sorted(CASES),default=73)
+    ap.add_argument("--case",type=int,choices=sorted(CASES),default=96)
     ap.add_argument("--check-only",action="store_true",help="Validate the tables only. Does not render a figure.")
-    ap.add_argument("--out",type=Path,default=Path("fig08_candidate.pdf"))
+    ap.add_argument("--out",type=Path,default=Path("candidate_case96.pdf"))
     args=ap.parse_args()
     base=args.repo/"paper_followup_20261219"/"tables"
     coords, frames = select(args.case,
@@ -234,6 +234,13 @@ def main():
     args.out.parent.mkdir(parents=True,exist_ok=True)
     qa = check_pixels(chips,frames)
     qa["span_min"] = float((Time(frames[-1]["mid_UTC"])-Time(frames[0]["mid_UTC"])).to_value("min"))
+    if args.case == 96:
+        # Map the entire field linearly using the same sky-relative range in each exposure.
+        for chip, row in zip(chips,frames):
+            sky = float(np.nanmedian(chip))
+            rms = float(1.4826*np.nanmedian(abs(chip-sky)))
+            row.update(display_limits=[sky-1.65*rms,sky+3.9*rms],
+                       display_sky=sky,display_robust_sigma=rms)
     if args.case == 73:
         hist = sorted([r for r in read_table(base/"archived_shape_by_detection.csv.gz")
                        if r["case_id"]=="73"],key=lambda r:int(r["seq"]))
