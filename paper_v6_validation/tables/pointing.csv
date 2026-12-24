@@ -1,0 +1,13 @@
+kind,linked,status,n
+archive,True,insufficient,79
+archive,True,likely,22
+archive,True,mixed_fields,5
+archive,True,no_signature,3436
+archive,True,possible,2197
+archive,True,unreliable_wcs,6
+control,False,insufficient,12
+control,False,no_signature,9197
+control,False,possible,3
+control,False,unreliable_wcs,9
+control,True,insufficient,2
+control,True,no_signature,20547

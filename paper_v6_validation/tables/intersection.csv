@@ -1,0 +1,10 @@
+kind,width,psf,stage,N
+archive,abnormal,abnormal,width,5
+archive,abnormal,normal,width,1
+archive,normal,normal,pointing,9
+archive,normal,review,unknown_psf,1
+archive,review,normal,unknown_width,1
+archive,review,review,unknown_width,5
+control,normal,normal,pass,190
+control,normal,review,unknown_psf,5
+control,review,review,unknown_width,12
