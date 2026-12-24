@@ -84,7 +84,7 @@ def pair(file):
 if __name__ == "__main__":
     files = sorted(Path("matched").glob("*parquet"))
     Path("pairs").mkdir(exist_ok=True)
-    with ProcessPoolExecutor(3) as pool:
+    with ProcessPoolExecutor(int(os.getenv("SLURM_CPUS_PER_TASK",3))) as pool:
         q = pd.concat(pool.map(calibrate, files), ignore_index=True)
     c = q.groupby(["eid", "fold"]).agg(
         N=("dz", "size"), dz=("dz", "median"), dc=("dc", "median")
@@ -92,6 +92,6 @@ if __name__ == "__main__":
     c["shift_mag"] = (c.dz + c.dc).where(c.N >= 20)
     c.to_csv("private/cal.csv")
     cal = c[["shift_mag"]]
-    with ProcessPoolExecutor(3) as pool:
+    with ProcessPoolExecutor(int(os.getenv("SLURM_CPUS_PER_TASK",3))) as pool:
         list(pool.map(pair, files))
     print("cal", len(c), c.shift_mag.count(), len(files))

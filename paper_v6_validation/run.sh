@@ -10,14 +10,24 @@ case "${1:-check}" in
   python3 schedules.py
   python3 trials.py frozen
   ;;
- rebuild)
+ rebuild|finish)
   out=${2:-tables}
   mkdir "$out"
-  bash run.sh prep
+  if [ "$1" = rebuild ]; then bash run.sh prep; fi
   python3 precision.py "$out"
   python3 gls_test.py
-  python3 trials.py empirical
-  python3 inject.py
+  if [ "${WORKERS:-1}" -ge 4 ]; then
+    WORKERS=$((WORKERS / 2)) python3 trials.py empirical &
+    pid=$!
+    WORKERS=$((WORKERS / 2)) python3 inject.py
+    wait "$pid"
+  else
+    python3 trials.py empirical
+    python3 inject.py
+  fi
+  for product in empirical.csv sim.csv design.csv; do
+    test "private/$product" -nt private/model.json
+  done
   python3 response.py "$out"
   python3 seven.py "$out"
   python3 summarize.py "$out"

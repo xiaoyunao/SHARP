@@ -1,7 +1,11 @@
 # SHARP first-year evidence for the revision
 
 
-**Interim stellar sample.** [Model and simulations](tables/model.md) use 4,063 exposures. The full-year L2 extraction is in progress. The original period selection, schedule and reflection results below do not depend on this subset.
+## Can measurements from adjacent fields be combined?
+
+**Allow for a step when an asteroid changes field.** All 53,398 standard L2 catalogs on 168 nights were processed with deterministic sky sampling. The median absolute common shift between exposures within one night is 0.0087 mag (95% interval 0.0074–0.0099) in one field and 0.0578 mag (0.0469–0.0694) across fields. Among 1,405 supported cross-field exposure pairs the 90th percentile reaches 0.132 mag. The overlap sample emphasizes detector edges. A global zero-point adjustment need not remove this local effect.
+
+At stellar Wref = 14.25, 16.25 and 18.25, same-field single-measurement repeatabilities are 0.013, 0.025 and 0.090 mag. Near the faint end two detections condition the estimate. For 13,021 held-out overlap pairs the difference width drops from 0.074 to 0.037 mag after subtracting an independently estimated local shift. The 0.85–1.10 color slice still has 0.099 mag raw difference width. Prefer local comparison stars in overlaps and test the [correlated model and injection results](tables/model.md) before interpreting low-amplitude signals. An arbitrary nightly mean cannot absorb an intra-night step.
 ## What the cadence permits
 
 **The loss of long periods is visible even before extrapolating beyond the reference sample.** The frozen selector recovers 86 periodic light curves from 855 searches. Of 81 with adopted periods, 9 agree directly, 70 after doubling and 2 have daily offsets. Agreement is 79/81 conditional on selection versus 79/542 among all searched with references. For reference periods ≤6, 6–12, 12–24 and >24 h the corresponding counts are 38/161, 34/174, 7/88 and 0/119. Even the last bin allows about 3.1% at the upper Wilson 95% endpoint. Selection depends on existing catalog coverage. Of 86 selected, 15 have a conflicting secondary reference, 60 have an LCDB U entry and 26 lack one. This is not a homogeneous set of high-quality external periods.
@@ -17,7 +21,11 @@ The immutable join of 52,271 measurements has zero duplicate asteroid/exposure p
 | Most points in a field |99|756|89|10|17|9|
 | First three per night |265|590|248|17|34|16|
 
+**New injection experiment.** On 30 paired schedules at 0.40 mag full amplitude, symmetric signals yield 11, 9, 2 and 0 accepted matches across the four period bands. Asymmetric signals yield 20, 4, 2 and 0. The 24–60 h bin has a Wilson 95% upper endpoint of 11.4% for each shape. This supports a strong sampling and selection effect at fixed amplitude and noise. The exercise cannot establish the intrinsic slow-rotator fraction.
+
 ## Which periods can be reported?
+
+**Keep the 86 as the frozen analysis.** The new error model selects 109 of 855, retaining 83 and adding 26. Of 103 selected objects with a locked reference, 11 match directly, 89 after doubling and three show daily aliases. Six lack a reference. Four of the five original unreferenced objects remain selected. For 104179 the equal-order gap is 9.85, below the unchanged cutoff of 10. The shift in membership is a sensitivity result. Neither the added objects nor the unreferenced objects should be claimed as new rotations on that basis.
 
 The original median reduced χ² is 1.59. Replacing fixed-scale equal-order gaps by N ln(χ²next/χ²best) at unchanged peaks leaves 20 below 10, including 18 agreements. This checks sensitivity without reranking the peaks. The two reference mismatches (1514 and 1557) have residuals from daily aliases of 0.00205 and 0.00249 cycles/day against 10.424665 and 5.678996 h. Do not present them as revisions to the reference rotations.
 

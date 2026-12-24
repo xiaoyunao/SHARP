@@ -32,3 +32,5 @@ sbatch -w smtgpu --mem=19G --cpus-per-task=12 -t 10:00:00 --wrap="bash station.s
 ~~~
 
 Only return tables/, code and documentation for version control. The full report uses Linux Python 3.13 and pandas 3 with explicit nanosecond time conversion.
+
+For parallel processing, start the catalog extraction and run stream.py make instead of gaia.py make in a separate empty matching scratch directory with shared stars/, tiles/, ledger.csv and private/known.csv.gz. This full-coverage mode expects one NPZ per adopted exposure. It processes disjoint sets as they arrive (4,000 or more frames except at the end), consolidates by sky tile and checks source/exposure uniqueness before pairing. Inspect the extraction logs for unavailable inputs before waiting for all rows. Use the snapshot matcher instead if data are missing. Continue with pair_stars.py, compact.py and parent.py run. Run batch.py prep independently and use batch.py finish tables after both jobs succeed. The latter reuses the frozen search and splits the worker budget between refitting and simulations.
