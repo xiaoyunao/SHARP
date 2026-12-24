@@ -1,0 +1,19 @@
+\section{Light Curves and Period Ambiguities}
+\label{app:periods}
+
+Figure~\ref{fig:periods} shows the five light curves in Table~\ref{tab:five} folded over two brightness cycles. To test for unequal cycles we reversed the signs of the residuals to the even-harmonic fit by whole nights in all distinct combinations. This preserves correlations within nights. The $F$ test for odd harmonics gives $p$-values from \sv{oddLow} to \sv{oddHigh}.
+
+For (104179) 2000~EZ$_{90}$, overlapping fields on September~2 and 3 supply \sv{ezDates} of the \sv{a104179Points} measurements. The \sv{ezPeak}~hr peak lies near a daily alias of a harmonic of the \sv{ezAlt}~hr alternative, $24/\sv{ezPeak}\simeq 2(24/\sv{ezAlt})+1$ in cycles per day. Omitting September~3 favors a 6.984~hr period outside the plotted window. Only eight of nine omissions recover the original frequency or a harmonic, below the 90\% requirement in Table~\ref{tab:selection}. The trial correction also reduces the BIC separation from \sv{bicBefore} to \sv{bicAfter}, below the threshold of 10.
+
+For (159781) 2003~MZ$_7$, the \sv{mzPeak}~hr peak is favored over the \sv{mzAlt}~hr alternative by $\Delta\mathrm{BIC}=\sv{mzBIC}$. It falls to \sv{mzPSF} in an independent fit to the original PSF photometry. 
+
+For (1514) Ricouxa, the \sv{ricP}~hr peak fails the selection criteria. Omitting 2026 May~8 favors a period of \sv{ricOmit}~hr, close to the published 10.4247~hr rotation. For (1557) Roehla, the \sv{roeP}~hr peak is $\sv{roeAlias}$~d$^{-1}$ below twice the rotation frequency for the published period of 5.6790~hr. This alias remains preferred whichever night is omitted.
+
+\setlength{\intextsep}{5pt}
+\begin{figure}[!htbp]
+\centering
+\annualplot{figB1_periods.pdf}{.84\linewidth}
+\caption{Light curves after the trial spatial correction. The second row shows the tentative signal of (104179). Left, relative magnitudes folded at the candidate double-peaked period after subtraction of the nightly offsets, with the fourth-order fit in black. Center, periodogram near $f=1/P_{\rm phot}$ (red) with $f\pm1$~d$^{-1}$ marked by dotted lines. Right, white-light magnitudes at mid-exposure. Colors repeat after ten nights. Error bars give formal uncertainties.}
+\label{fig:periods}
+\end{figure}
+

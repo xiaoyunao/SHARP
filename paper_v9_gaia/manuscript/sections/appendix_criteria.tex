@@ -1,0 +1,83 @@
+\section{Selection Criteria and Photometric Tests}
+\label{app:cuts}
+
+\setcounter{table}{0}
+\renewcommand{\thetable}{C\arabic{table}}
+\renewcommand{\theHtable}{C.\arabic{table}}
+\renewcommand{\theHequation}{C.\arabic{equation}}
+\subsection{Optical ghosts}
+
+The local comparison uses the median FWHM of at least 20 stars. The catalog screen flags invalid measurements and sources with both a width above 1.5 times this median and a SExtractor stellarity index below 0.1. For the pixel fits, the registered, normalized images of 20 isolated stars with PSF magnitudes between 14 and 17.5 are median-combined to form an empirical PSF. The median width recovered for three to five additional stars must agree with the stellar width to within 15\%. Within 10~pixels of the candidate, the fit allows the flux, centroid, and background to vary. Freeing the PSF width flags a detection if the width increases to more than 1.3 times the stellar value and $\chi^2$ falls by at least nine. Either criterion rejects a track when at least two thirds of its detections are flagged.
+
+The pointing criterion uses other exposures of the same field on the same night. We search around the reference detector position with radii of 45 and 55~pixels, accepting an exposure only if it contains a single unflagged source within the search circle differing by less than 0.9~mag from the track's median PSF magnitude. We adopt the radius yielding more unique detections. Let $C_i$ be the local linear transformation from pixels to tangent-plane degrees and $\delta_r$ the reference declination. The measured sky offset $\mathbf p_i=(\Delta\alpha_i\cos\delta_r,\Delta\delta_i)$ in arcseconds must agree with $3600C_i(\mathbf S_i-\mathbf D_i)$ to within $2\asec$ for $C_i$ in degrees per pixel. A failure excludes an additional point or, for an original detection, precludes automatic rejection.
+
+For the combined observations, let $\mathbf a_i$ and $\mathbf b_i$ denote the mean-subtracted displacements $\mathbf D_i$ and $\mathbf S_i$, respectively. With $\mathcal R(\mathbf u)=\langle|\mathbf u_i|^2\rangle^{1/2}$, the signature of reverse motion is
+\begin{equation}
+ \rho=\frac{\langle\mathbf a_i\cdot\mathbf b_i\rangle}{\mathcal R(\mathbf a)\mathcal R(\mathbf b)}\leq-0.92,\qquad
+ \mathcal R(\mathbf a+\mathbf b)\leq\max[\epsilon,0.28\mathcal R(\mathbf a)] .
+ \label{eq:reverse}
+\end{equation}
+The quadrature sum of the ranges in the two components of $\mathbf D_i$ must reach 5~pixels. We set $\epsilon=2.5$~pixels, increasing it to 4~pixels for $\rho<-0.96$ with at least five additional detections.
+
+To distinguish the effect of pointing from uniform motion, we fit two models to the additional detections alone. At least five such detections spanning at least 5~min are required. The models predict
+\begin{equation}
+ \mathbf p_{{\rm P},i}=\mathbf c+\mathbf A\mathbf a_i,\qquad
+ \mathbf p_{{\rm L},i}=\mathbf p_0+\mathbf v(t_i-t_0),
+ \label{eq:pointing}
+\end{equation}
+where $\mathbf A$ is a free $2\times2$ matrix. Both unweighted least-squares fits must have full rank. We evaluate the rms radial residuals $e_{\rm P}$ and $e_{\rm L}$ separately on the additional detections and on the original track held out of the fits. Automatic rejection requires the reverse motion above, $e_{\rm P}\leq2.5\asec$ and $e_{\rm L}>2e_{\rm P}$ on both sets, and $e_{\rm L}>4\asec$ on the additional detections.
+
+\subsection{Periodic modulation}
+
+Only unflagged measurements with $9.5\leq W\leq22$, $0<\sigma_W\leq0.15$~mag, and reference-star zero-point scatter between 0.001 and 0.10~mag enter the sample defined in Section~\ref{sec:periodmethod}. For a time span $T$ in days, the frequency spacing is at most $1/(8T)$. We refine the 12 strongest peaks in the reduction of $\chi^2$ and examine $f/2$, $2f$, and $f\pm1$~d$^{-1}$ for the two strongest peaks. Table~\ref{tab:selection} summarizes the requirements for accepting a photometric period.
+
+We matched references by permanent number after the period selection. In order of preference we used full survey inversion solutions, DAMIT, partial survey solutions, LCDB spin and summary entries (2023 October release), JPL (queried in 2026 December), and the remaining survey catalogs. We counted an agreement if the fractional difference from the reference rotation period was at most 1\% for $P_{\rm phot}$ or $2P_{\rm phot}$.
+
+\begin{table}[!htbp]
+\centering
+\caption{Selection of Photometric Periods}
+\label{tab:selection}
+\small
+\par\noindent\hbox to\textwidth{\hss\kern-6pt%
+\def\countcols#1\relax{}% No column numbering. Avoid stray preamble space in AASTeX 7.0.1.
+\begin{tabular}{@{}ll@{}}
+\hline\hline
+Property & Requirement \\
+\hline
+Peak & Interior minimum with BIC more than 25 below that for nightly constants.\\
+Other minima & BIC at least 10 higher for the next minimum farther than $0.3/T$ from $f$.\\
+Harmonics and aliases & BIC more than 10 higher within $0.15/T$ of $2f$ and each positive $f\pm1$~d$^{-1}$.\\
+Phase coverage & Maximum phase gap below 0.20 cycles.\\
+Amplitude & Peak-to-peak variation greater than three times the rms residual.\\
+Aperture dependence & In each adjacent aperture, the change in the four Fourier coefficients at\\
+ & fixed $f$ has norm at most 20\% of their original Euclidean norm.\\
+Omitted nights & At least 90\% of omissions leave a phase gap $\leq0.5$ and an interior\\
+ & solution within $0.25/T$ of $f$. The pooled weighted rms on the omitted\\
+ & nights is at most 60\% of the rms for nightly constants alone.\\
+Frequency stability & A new grid search after each omission returns a peak within $0.25/T$\\
+ & of $f$, $f/2$, or $2f$ in at least 90\% of trials.\\
+\hline
+\end{tabular}\kern6pt\hss}\par
+\tablecomments{The omitted-night prediction fits only the constant on that night. The stability test searches the full frequency range again, refining the four strongest peaks on each reduced data set.}
+\end{table}
+
+\subsection{Point-source depth and stellar photometry}
+\label{app:photometry}
+
+To sample the range of observing conditions, we divided each night's exposures into four successive groups of nearly equal size and drew one exposure at random from each group. Both exposures on the shortest night were included. In each readout channel we sampled a random $512\times512$ pixel region. We masked Gaia sources and bad pixels and measured the sky in apertures of radius 4~pixels after local background subtraction. The noise $s$ is half the central 68\% range of the blank-aperture sums. With aperture signal $F$ in ADU and gain $g$ in electrons per ADU, we solved $F^2=25(s^2+\eta F/g)$ and used Equation~(\ref{eq:apercal}) to obtain $W$. The factor $\eta=\sum_j w_j^2 p_j/\sum_j w_j p_j$ accounts for fractional pixel weights $w_j$ in the source photon variance, where $p_j$ is the local stellar profile.
+
+We inserted artificial stars with empirical profiles into copies of the images and measured the signed flux at every input position, including those with no catalog detection. After normalizing by the local sky noise, we divided the median recovered flux by its central 68\% half-width. At the nominal limit this ratio was 4.90. Interpolation to a ratio of five gave a correction of $-0.02$~mag to the estimated limits.
+
+Each channel required at least 30 blank apertures and a usable stellar profile. The median of at least 12 channels defined the depth of an exposure. Of 670 sampled exposures, 620 on 167 nights met these conditions. Weighting each by the number of exposures in its group represented 49,666 of the \yrNexp\ survey exposures. Crowding and poor image quality can reduce the number of usable channels. The near-new-moon estimate uses the same procedure for the 121 qualifying exposures on 35 nights within three days of new moon.
+
+For the repeatability measurement we matched isolated stars to proper-motion-corrected Gaia positions within $0.8\asec$, excluding ambiguous matches and stars with another detection within 10~pixels. For each star we selected the longest qualifying interval between exposures of the same field on a given night. We estimated the single-exposure scatter from pairs with formal errors in the ratio 0.8--1.25, dividing the central 68\% half-width of the magnitude differences by $\sqrt{2}$. The formal error is $\sigma_W=(2.5/\ln10)\sigma_F/F$. To test the quoted errors over the full range of observing conditions, we also used pairs with unequal errors. The central 68\% half-width of $(W_1-W_2)/\sqrt{\sigma_{W,1}^2+\sigma_{W,2}^2}$ drops from 2.57 at $W_{\rm ref}=14.25$ to 0.98 at $W_{\rm ref}=18.25$. Requiring a detection in both exposures favors better observing conditions near the faint limit.
+
+For exposure pairs with at least eight common stars at $13\leq W_{\rm ref}\leq17.5$, the median signed difference estimates the common shift. To construct the trial correction we fitted a cubic polynomial in detector coordinates to $W-W_{\rm ref}$ in each of 200 exposures, allowing for a stellar color term. We took the median coefficients over the exposures and subtracted the resulting spatial variation relative to the detector center. The comparison in Section~\ref{sec:quality} uses independent pairs of overlapping exposures.
+
+To characterize the uncertainty of measurements in overlapping fields, we fitted the stellar differences of Section~\ref{sec:quality} over $13\leq W_{\rm ref}\leq18.5$. After removing the common shifts, we chose a scale factor and an error floor to give unit scatter in normalized magnitude differences across magnitude bins. The shifts between pairs of exposures within and across fields on the same night provided two additional variance terms. Treating the shifts as Gaussian, we converted each median absolute shift to a per-exposure scale by dividing by $0.6745\sqrt{2}$ and subtracted the within-field variance from the cross-field variance. The resulting covariance for repeated stellar measurements, in mag$^2$, is
+\begin{equation}
+ C_{ij}=\left[(1.019\sigma_{W,i})^2+0.0135^2+0.0089^2\right]\delta_{ij}+0.0565^2 I_{ij},
+ \label{eq:fieldcov}
+\end{equation}
+where $I_{ij}=1$ for measurements in the same field on the same night and zero otherwise. For a pair of measurements the predicted variance of the difference is $C_{ii}+C_{jj}-2C_{ij}$. The field term cancels for a star observed twice in the same field on the same night. On nights withheld from the fit, the central 68\% half-width of the normalized differences at $16\leq W_{\rm ref}<17$ was close to unity for such pairs. For same-night pairs across fields it decreased from 2.89 with formal errors alone to 1.02 with the field term included.
+

@@ -1,0 +1,75 @@
+\section{Survey Performance}
+\label{sec:performance}
+
+For a moving target, the useful interval between visits depends on both the cadence of a field and the time for which the asteroid remains in it. We first describe the coverage of fixed sky positions, then characterize the individual asteroid measurements that make up the light curves.
+
+\subsection{Sky coverage and cadence}
+\label{sec:coverage}
+
+The first year of SHARP extended from local noon on 2025 November~15 to local noon on 2026 November~15 at Xinglong (UTC+8). Of 54,398 unfiltered exposures with a nominal duration of 30~s, \yrNexp\ on \yrNnight\ nights have usable source measurements, exposure times, and astrometric solutions (Table~\ref{tab:results}). The observations included 1,444 of the 1,855 planned fields. To measure the area imaged in the presence of pointing offsets, we combined the sky quadrilaterals defined by the four corners of each exposure on a HEALPix grid with $N_{\rm side}=1024$ \citep{Gorski2005}. Their union covers $11{,}025~\degsq$. The coarser map in Figure~\ref{fig:coverage}a retains the outlines of individual exposures where coverage is sparse.
+
+\begin{table}[!htbp]
+\centering
+\caption{First-Year Observations}
+\label{tab:results}
+\par\noindent\hbox to\textwidth{\hss\kern-6pt%
+\def\countcols#1\relax{}% No column numbering. Avoid stray preamble space in AASTeX 7.0.1.
+\begin{tabular}{lr}
+\hline\hline
+Quantity & Value\\
+\hline
+Observing nights & \yrNnight\\
+Usable exposures & \yrNexp\\
+Integration time (hr) & 445\\
+Fields observed & 1,444\\
+Median nights per field & 12\\
+Area observed (deg$^2$) & 11,025\\
+Median interval within a night (min) & 32\\
+Median span of sequences with at least three visits (min) & 77\\
+Median stellar FWHM (arcsec) & \yrFWHM\\
+Median $5\sigma$ depth in 30~s ($W$) & 18.94\\
+Same-field stellar scatter at $W_{\rm ref}=16.25$ (mag) & 0.025\\
+\hline
+Known asteroids & \yrNKnown\\
+Asteroid measurements & \yrNAssoc\\
+Median radial O$-$C (arcsec) & \yrOC\\
+Asteroids observed on multiple nights & \sv{multi}\\
+Median span for these asteroids (days) & \sv{multiSpan}\\
+Usable asteroid magnitudes & \sv{goodPhot}\\
+Asteroids searched for periodicity & \sv{searched}\\
+Photometric periods & \sv{accepted}\\
+\hline
+\end{tabular}\kern6pt\hss}\par
+\end{table}
+
+A field was observed on a median of 12 nights, but the opportunity to return to a field varied strongly along the ecliptic. At Xinglong the southernmost accessible fields spend little time above the $30^\circ$ altitude limit. Their observing windows narrow further when culmination falls in twilight or daylight. The seasonal distribution of clear nights consequently affects which fields can be revisited. Nearly half the exposures were obtained in December through February, whereas July contributed just one night (Figure~\ref{fig:cadence}a,b).
+
+For the cadence statistics we count visits to the same designated field on a given night, separating pointings whose centers differ by more than $0.30^\circ$. This tighter grouping measures repeat visits to a fixed pointing, whereas the motion search requires only overlapping images (Section~\ref{sec:motion_method}). Of \yrNGroups\ such groups, 71.1\% contain at least three exposures (Figure~\ref{fig:cadence}c). Improvements to telescope slewing and settling shortened the median interval between successive visits from 38.9~min in December--February to 30.5~min from April onward. For the year as a whole this interval was 32~min. The median first-to-last span of groups with at least three exposures was 77~min (Figure~\ref{fig:cadence}d,e).
+
+\begin{figure}[tbp]
+\centering
+\annualplot{fig04_activity_and_cadence.pdf}{.93\linewidth}
+\caption{Temporal sampling of the survey. (a,b) Nightly and monthly numbers of standard exposures obtained (gray) and used in this study (blue). Both months of November are partial months. (c) Number of visits per field in a night. (d) Time between consecutive visits. (e) Time between the first and last exposures of a field in a night with at least three visits. Times are measured at mid-exposure. Panels (d) and (e) show the central parts of the distributions.}
+\label{fig:cadence}
+\end{figure}
+
+\subsection{Photometric depth, repeatability, and astrometry}
+\label{sec:quality}
+
+The median $5\sigma$ point-source depth of a 30~s exposure was $W=18.94$ over the survey year. Within three days of new moon, the interval used by \citet{Bellm2019}, the median reached $W=19.13$. We measured the flux fluctuations in blank apertures of the same size used for asteroid photometry and checked the flux scale with artificial stars added to the survey images (Appendix~\ref{app:photometry}). The asteroid magnitude distribution extends beyond the median limit (Figure~\ref{fig:quality}a) because the sky background and image quality vary from exposure to exposure and the catalog includes detections below a signal-to-noise ratio of five.
+
+\begin{figure}[tbp]
+\centering
+\annualplot{fig05_measurement_quality.pdf}{.98\linewidth}
+\caption{Photometry and astrometry of known asteroids. (a) Individual asteroid magnitudes. The orange line and band mark the median and interquartile range of the $5\sigma$ point-source depth over the survey year ($W=18.94$, interquartile range 18.44--19.18). (b) Formal asteroid uncertainties against $W$. For stars in the same field and night, squares give the typical formal error and circles the empirical single-exposure scatter against $W_{\rm ref}$. Error bars show 95\% bootstrap intervals accounting for shared nights and fields. (c) Angular separation between measured and predicted positions. Shading in (b) and (c) gives asteroid counts per 0.1~mag by 0.04~dex and 0.1~mag by $0.02\asec$ cell, respectively. Solid and dashed orange curves show the median and the 16th and 84th percentiles in 0.5~mag bins with at least 30 measurements. (d) Nightly median coordinate residuals and the number of asteroid measurements per night.}
+
+\label{fig:quality}
+\end{figure}
+
+Repeated measurements of isolated stars in the same field on the same night provide a measure of the precision attainable over a typical observing sequence. At $W_{\rm ref}=16.25$ the single-exposure scatter is 0.025~mag (Figure~\ref{fig:quality}b). Toward fainter magnitudes, the scatter rises with the formal flux errors. For bright stars, the formal errors continue to decrease while the observed scatter levels off near 0.01--0.015~mag. The formal uncertainties therefore give bright measurements too much weight in a fit to a light curve.
+
+When an asteroid crosses a field boundary, the change in detector position introduces a second source of uncertainty. Stars in the overlap between fields show a common shift in magnitude. The median absolute shift is about 0.06~mag, whether the exposures were taken on the same night or on different nights. Repeated exposures of the same field give shifts of only about 0.01~mag on either timescale. The stellar profiles are nearly circular near the detector center but broaden and become elongated toward the edges. A fixed aperture then encloses a smaller fraction of the light, a variation that a single aperture correction per exposure cannot remove.
+
+We tested a spatial correction derived from stellar residuals across the detector. In 474 pairs of overlapping exposures taken on the same night, measurements of independent stars showed that the correction reduced the median absolute shift from 0.046 to 0.022~mag. We used the survey photometry to select the period sample and applied the trial correction only when refitting the five light curves in Table~\ref{tab:five}. A shift common to one night is absorbed by the fitted nightly magnitude. A change of field during the night can instead mimic a change in brightness over part of a rotation.
+
+The observed-minus-computed (O$-$C) residuals combine uncertainties in the centroid, the astrometric solution, and the predicted position. The median radial separation is $\yrOC\asec$ overall and $\sv{ocMid}\asec$ at $W=14$--16 (Figure~\ref{fig:quality}c). At faint magnitudes centroiding becomes less precise and the $1\asec$ association radius truncates the residual distribution. The increase at the bright end may reflect saturation. The signed components $\Delta\alpha\cos\delta$ and $\Delta\delta$ reveal shifts common to observations on the same night (Figure~\ref{fig:quality}d). On 2026 January~3 the nightly medians reached $\sv{ocRA}\asec$ and $\sv{ocDec}\asec$, respectively. Averaging several positions from such a night retains the common offset.

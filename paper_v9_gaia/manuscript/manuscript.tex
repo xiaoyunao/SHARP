@@ -1,0 +1,37 @@
+% Compile from this directory with latexmk -pdf manuscript.tex.
+\documentclass[linenumbers]{aastex701}
+\usepackage{amsmath,graphicx,booktabs,placeins}
+\ifdefined\DeclareUnicodeCharacter\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\DeclareUnicodeCharacter{00B0}{\ensuremath{^{\circ}}}\fi
+\newcommand{\SHARP}{SHARP}
+
+\newcommand{\asec}{\ensuremath{^{\prime\prime}}}
+\newcommand{\degsq}{\ensuremath{\mathrm{deg}^{2}}}
+\newcommand{\rateunit}{\ensuremath{\mathrm{arcsec}\,\mathrm{hr}^{-1}}}
+\input{sample_values}
+\input{annual_numbers}
+\newcommand{\annualplot}[2]{\includegraphics[width=#2]{figures/annual/#1}}
+\graphicspath{{figures/}}
+\shorttitle{SHARP: Design and First-Year Observations}
+\shortauthors{Xiao et al.}
+\begin{document}
+\setlength{\skip\footins}{12pt plus 4pt minus 7pt}
+\setlength{\textfloatsep}{11pt plus 2pt minus 4pt}
+\input{frontmatter}
+\input{sections/01_introduction}
+\input{sections/02_survey_and_data}
+\input{sections/03_moving_object_analysis}
+\FloatBarrier
+\input{sections/04_observing_performance}
+\input{sections/05_initial_samples}
+\FloatBarrier
+\input{sections/06_transient_sources}
+\input{sections/07_discussion_and_conclusions}
+\input{software}
+\FloatBarrier
+\input{sections/appendices}
+\FloatBarrier
+\clearpage
+\bibliography{references}
+\bibliographystyle{aasjournalv7}
+\end{document}

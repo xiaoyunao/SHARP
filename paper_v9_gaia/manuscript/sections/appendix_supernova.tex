@@ -1,0 +1,19 @@
+\section{A Case Study: SN 2026gm}
+\label{subsec:6.2}
+
+This paper presents only one example of a supernova outburst observation successfully matched with a Transient Name Server (TNS) report, as shown in Figure~\ref{Fig_cutouts}. 
+The IAU designation of this source is SN 2026gm (\citealt{2026TNSTR..80....1L}), reported via TNS on January 9, 2026, announcing the discovery of a new astronomical transient. 
+The first detection time is 2026 January 8 at 19:09:14 (UTC), with coordinates RA 04:24:37.300 and Dec +33:51:43.20 (J2000), a brightness of 18.08 VegaMag, a potential host galaxy of UGC 3028, and a host redshift of 0.018293. 
+We traversed the SHARP database and found observational data for the corresponding field on January 5–8, 2026, as well as on January 16 and 17. 
+Through our image subtraction algorithm, the faint signal of the early outburst on January 7 can be identified. 
+Figure~\ref{Fig_cutouts} shows four epochs from top to bottom: 2026 January 7, 8, 16, and 17. 
+For each row, from left to right, are the science image (SCI), template image (REF), and difference image (D); the green circle marks the candidate position, the values within the circle are the calibrated magnitude and signal-to-noise ratio for that epoch, and all images use identical grayscale display and IRAF zscale stretching, with the color bar in units of ADU. 
+In the top row (January 7, 12:56 UTC), a faint positive residual not yet reported by other surveys is already visible in the difference image, with a detection time approximately 30 hours earlier than the first TNS report. 
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.80\textwidth, angle=0]{figures/fig10_cutouts.png}
+    \caption{Imaging and image subtraction results of SN 2026gm at four observational epochs. Each row corresponds to one epoch, from top to bottom: 2026 January 7 at 12:56 UTC, January 8 at 13:53 UTC, January 16 at 14:50 UTC, and January 17 at 15:00 UTC. In each row, from left to right, are the calibrated single science image (SCI), the template image reprojected onto the science image grid (REF), and the difference image of the two (D). All three panels are 300 × 300 pixel cutouts centered on the candidate. The green circle marks the detection position of the candidate in the difference image; the upper-left corner of the SCI panel gives the name and index of the sky tile containing the candidate, as well as the calibrated magnitude m and SNR measured at that epoch, while the lower-left corner gives the observation time (UTC). All panels use grayscale display with IRAF zscale stretching, and the color bar is in units of ADU. }
+    \label{Fig_cutouts}
+\end{figure}
+

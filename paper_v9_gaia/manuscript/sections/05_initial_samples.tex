@@ -1,0 +1,110 @@
+\section{First-Year Asteroid Observations}
+\label{sec:samples}
+
+SHARP obtained \yrNAssoc\ positions of \yrNKnown\ known asteroids on \yrNKnownNights\ nights. A typical asteroid was recorded on \sv{typNights} nights, although the median field was observed on 12 nights. For some objects, observations in a neighboring field supplied the only measurements on a second night.
+
+\subsection{Orbital distribution and observing geometry}
+\label{sec:known_population}
+
+The main belt accounts for \sv{mbFrac}\% of the observed asteroids (Figure~\ref{fig:orbits}). Table~\ref{tab:orbits} separates near-Earth and Mars-crossing objects by perihelion distance $q=a(1-e)$ and groups the remaining asteroids by semimajor axis $a$. The concentration near Jupiter's orbit includes \sv{trojanN} objects in the semimajor-axis range of the Trojans.
+
+\begin{figure}[tbp]
+\centering
+\annualplot{fig06_orbits.pdf}{.80\linewidth}
+\caption{Orbital elements of the \yrNKnown\ asteroids observed during the first year, from the Lowell \texttt{astorb} catalog. (a) Eccentricity and (b) inclination as a function of semimajor axis. The dashed curve in (a) corresponds to a perihelion distance of 1.3~au. The symbols distinguish the orbital regions defined in Table~\ref{tab:orbits}.}
+\label{fig:orbits}
+\end{figure}
+
+\begin{table}[tbp]
+\centering
+\caption{First-Year Asteroid Sample by Orbital Region}
+\label{tab:orbits}
+\setlength{\tabcolsep}{4pt}
+\par\noindent\hbox to\textwidth{\hss\kern-6pt%
+\def\countcols#1\relax{}% No column numbering. Avoid stray preamble space in AASTeX 7.0.1.
+\begin{tabular}{@{}llrrrr@{}}
+\hline\hline
+Region & Selection & Objects & Measurements & Multiple nights & Median span\\
+ & (au) & & & & (days)\\
+\hline
+Near-Earth & $q<1.30$ & \sv{neaN} & \sv{neaPos} & \sv{neaMulti} & \sv{neaSpan}\\
+Mars-crossing & $1.30\leq q<1.666$ & \sv{marsN} & \sv{marsPos} & \sv{marsMulti} & \sv{marsSpan}\\
+Inner belt / Hungaria & $a<2.06$ & \sv{innerN} & \sv{innerPos} & \sv{innerMulti} & \sv{innerSpan}\\
+Main belt & $2.06\leq a<3.28$ & \sv{mainN} & \sv{mainPos} & \sv{mainMulti} & \sv{mainSpan}\\
+Outer belt / Hilda & $3.28\leq a<5.05$ & \sv{outerN} & \sv{outerPos} & \sv{outerMulti} & \sv{outerSpan}\\
+Jupiter Trojan region & $5.05\leq a<5.40$ & \sv{trojanN} & \sv{trojanPos} & \sv{trojanMulti} & \sv{trojanSpan}\\
+Distant & $a\geq5.40$ & \sv{farN} & \sv{farPos} & \sv{farMulti} & \sv{farSpan}\\
+\hline
+Total &  & \sv{asteroids} & \sv{positions} & \sv{multi} & \sv{multiSpan}\\
+\hline
+\end{tabular}\kern6pt\hss}\par
+\tablecomments{The semimajor-axis bins apply to objects with $q\geq1.666$~au. The groups are defined by orbital elements alone. The last two columns give the number of objects measured on more than one night and the median interval between the first and last measurements of those objects.}
+\end{table}
+
+The angular speeds measured from consecutive positions of the same object within a night have a median of $\yrMeasuredRate~\rateunit$ (Figure~\ref{fig:geometry}a). At this rate the median 32~min interval between visits gives a displacement of $\sv{step}\asec$, yet the motion during an exposure is only $\sv{trail}\asec$. The survey thus resolves typical motion between exposures while retaining nearly stellar profiles within individual images.
+
+The distribution of detections peaks at large solar elongations (Figure~\ref{fig:geometry}b). Near opposition, main-belt asteroids generally lie closer to Earth and have smaller phase angles, so that fainter members of the population become accessible. Fields near opposition also remain observable for more of the night. The elongation distribution reflects both the brightness of the asteroids and the time spent observing these fields.
+
+\begin{figure}[tbp]
+\centering
+\annualplot{fig07_motion_and_solar_elongation.pdf}{.98\linewidth}
+\vspace{-3pt}
+\caption{Apparent motion and observing geometry of known asteroids. (a) Angular speeds from successive measured positions of the same asteroid within a night. The plotted range starts at $0.1~\rateunit$. (b) Topocentric solar elongation at mid-exposure, with one entry per asteroid measurement.}
+\label{fig:geometry}
+\end{figure}
+
+\subsection{Time coverage and asteroid rotation}
+\label{sec:timecoverage}
+
+Among the \sv{multi} asteroids observed on more than one night, the median interval between first and last measurement was \sv{spanDays}~days. For \sv{onlyCross} of them, every return to the asteroid was in a different field. This is particularly important for a period search, which needs enough measurements both to trace the brightness variation within a night and to link its phase across nights.
+
+The \sv{searched} asteroids that meet the requirements of Section~\ref{sec:periodmethod} illustrate these two contributions. For each object we compared its full time span with the longest span in any one field. Combining fields extended the median from \sv{singleSpan} to \sv{fullSpan}~days. Only \sv{singleEligible} of these asteroids met the sampling requirements in any single field. Of the \sv{accepted} light curves with a measured photometric period, \sv{needFields} qualified only when observations from different fields were combined.
+
+Later passes over the same fields extended the coverage within a night. For \sv{later} of the \sv{accepted} objects with measured periods, at least one night included more than three measurements in a single field spanning multiple scheduled observing blocks. To isolate the contribution of the extra measurements, we retained just the first three points of each night. Among the \sv{trimEligible} asteroids that still met the sampling requirements, the number of accepted periods fell from \sv{trimFull} to \sv{trimKept}. Measurements spread over a larger fraction of a rotation constrain the shape of the light curve even when a separate mean magnitude is fitted on each night.
+
+We compared the results with rotation periods from asteroid inversion models \citep{DH2026,Durech2010}, the Asteroid Lightcurve Database \citep[LCDB,][]{WarnerHarrisPravec2009}, the JPL Small-Body Database,\footnote{\url{https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html}} and TESS and joint ZTF--TESS photometry \citep{Vavilov2025,Gowanlock2024}. Of the \sv{withRef} selected objects with a published period, \sv{matches} agree with the reference value (Appendix~\ref{app:cuts}). The sole discrepancy, (1557) Roehla, has the frequency spacing of a daily alias (Appendix~\ref{app:periods}).
+
+The comparison also shows which rotations the survey samples most readily. Among all \sv{refPool} objects with a reference period in the search sample, we recovered \sv{fastOK} of \sv{fastN} periods up to 12~hr, \sv{midOK} of \sv{midN} between 12 and 24~hr, and \sv{slowOK} of \sv{slowN} longer than 24~hr. For a slow rotator, a short nightly sequence samples little curvature and a change in mean brightness between nights is absorbed by the fitted constants. The selected light curves also tend to show pronounced modulation, with a median peak-to-peak amplitude of \sv{amp}~mag.
+
+Four accepted signals have no counterpart in the period catalogs searched. Table~\ref{tab:five} also lists (104179) as an example of a peak sensitive to the omission of one night. We found no period for any of the five in the catalogs above or in the Minor Planet Physical Properties Catalogue.\footnote{\url{https://mp3c.oca.eu/}} The four accepted photometric periods range from \sv{pmin} to \sv{pmax}~hr. Successive brightness maxima are similar enough that two cycles per rotation remain possible. Figure~\ref{fig:periods} shows the light curves folded at the corresponding candidate rotation periods.
+
+These five light curves illustrate when the spatial variation in photometric response matters. In \sv{singleNight} of \sv{objectNight} asteroid--night combinations, all measurements came from a single field. The median range of the correction within these sequences was \sv{corrRange}~mag. In the \sv{mixNight} cases with measurements in two fields the median range was \sv{corrCross}~mag. Refitting the same measurements with the correction preserved all five preferred peaks, but weakened the preference over a daily alias for (104179) 2000~EZ$_{90}$ (Appendix~\ref{app:periods}).
+
+\begin{table}[tbp]
+\centering
+\caption{Four Photometric Periods and One Tentative Signal without Reference Periods}
+\label{tab:five}
+\small
+\par\noindent\hbox to\textwidth{\hss\kern-6pt%
+\def\countcols#1\relax{}% No column numbering. Avoid stray preamble space in AASTeX 7.0.1.
+\begin{tabular}{@{}lrrrrrr@{}}
+\hline\hline
+Asteroid & Points & Nights & Span & $\Delta W$ & $P_{\rm phot}$ & Candidate $P_{\rm rot}$\\
+ & & & (days) & (mag) & (hr) & (hr)\\
+\hline
+(80605) 2000 AP$_{155}$ & \sv{a80605Points} & \sv{a80605Nights} & \sv{a80605Span} & \sv{a80605Amp} & \sv{a80605Phot} & \sv{a80605Spin}\\
+(104179) 2000 EZ$_{90}^{\dagger}$ & \sv{a104179Points} & \sv{a104179Nights} & \sv{a104179Span} & \sv{a104179Amp} & \sv{a104179Phot} & \sv{a104179Spin}\\
+(159781) 2003 MZ$_7$ & \sv{a159781Points} & \sv{a159781Nights} & \sv{a159781Span} & \sv{a159781Amp} & \sv{a159781Phot} & \sv{a159781Spin}\\
+(190434) 1999 XX$_{78}$ & \sv{a190434Points} & \sv{a190434Nights} & \sv{a190434Span} & \sv{a190434Amp} & \sv{a190434Phot} & \sv{a190434Spin}\\
+(194592) 2001 XH$_{117}$ & \sv{a194592Points} & \sv{a194592Nights} & \sv{a194592Span} & \sv{a194592Amp} & \sv{a194592Phot} & \sv{a194592Spin}\\
+\hline
+\end{tabular}\kern6pt\hss}\par
+\tablecomments{We applied the selection criteria to the survey magnitudes. Values here refer to the trial spatial correction of Section~\ref{sec:quality}. $\Delta W$ is the peak-to-peak amplitude of the second-order fit. The final column gives a fourth-order fit near twice the photometric period under the double-peaked interpretation. The local $1\sigma$ errors are conditional on the selected peak and harmonic. $^{\dagger}$We exclude (104179) from the accepted sample because its frequency fails the omitted-night test. The corrected fit also fails the peak-separation criterion (Appendix~\ref{app:periods}).}
+\end{table}
+
+\subsection{Optical ghosts in the motion search}
+\label{sec:candidates}
+
+Changes in pointing exposed a class of optical ghosts that closely resemble moving point sources. Of the 22 tracks identified by the pointing test, 15 had conclusive measurements of both image shape and PSF. Six were already rejected by the image-quality and profile cuts. The other nine passed both filters. For these compact reflections, a fit to additional exposures predicted the positions on the original tracks with a median rms residual of $1.21\asec$, compared with $14.92\asec$ for uniform motion on the sky. The pointing test thus supplied information that the shape of an individual image could not provide.
+
+\IfFileExists{figures/annual/fig08_ghost.pdf}{%
+Figure~\ref{fig:ghost} illustrates the reverse displacement in three successive exposures. A nearby star provides a reference for the displacement caused by the telescope pointing.
+\begin{figure}[tbp]
+\centering
+\annualplot{fig08_ghost.pdf}{.98\linewidth}
+\caption{A compact optical ghost on 2026 September~2. The panels show the same $109\times109$ pixels at the indicated exposure midpoints. For display we subtracted the median sky in each cutout, applied a Gaussian of $\sigma=1.05$ pixels, and used a common intensity scale. Arrows show the detector shifts of the ghost (orange) and a star (blue) relative to the middle exposure, magnified by a factor of three.}
+\label{fig:ghost}
+\end{figure}
+}{}
+
+We checked the same signature in tracks of known asteroids. Of \sv{ctrlTriples} overlapping triples with the same asteroid identity and two linked pairs, \sv{ctrlTest} had sufficient additional detections and pointing variation for the test (Appendix~\ref{app:cuts}). These triples covered \sv{ctrlObj} asteroids on \sv{ctrlNights} nights. \sv{ctrlReverse} showed the required reverse displacement. In eight densely sampled sequences the two profile tests gave conclusive results for \sv{ctrlConcl} of \sv{ctrlTotal} known-asteroid triples and rejected \sv{ctrlReject} of them. The first-year search yielded no confirmed new minor planet.

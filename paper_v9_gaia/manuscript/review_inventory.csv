@@ -1,0 +1,127 @@
+key,previous_tex,manuscript_files,post_gaia_tex,evidence,verified
+positions,"797,887",frontmatter.tex;04_observing_performance.tex;05_initial_samples.tex;07_discussion_and_conclusions.tex;annual_numbers.tex,"777,266",summarize.py / science.py tables/after_science.csv positions,yes
+asteroids,"80,591",frontmatter.tex;04_observing_performance.tex;05_initial_samples.tex;07_discussion_and_conclusions.tex;annual_numbers.tex,"66,831",summarize.py / science.py tables/after_science.csv asteroids,yes
+astNights,167,05_initial_samples.tex;annual_numbers.tex,167,summarize.py / science.py tables/after_science.csv astNights,yes
+radialOC,0.25,04_observing_performance.tex;annual_numbers.tex,0.24,summarize.py / science.py tables/after_science.csv radialOC,yes
+speed,28.18,05_initial_samples.tex;annual_numbers.tex,28.20,summarize.py / science.py tables/after_science.csv speed,yes
+multi,"45,960",04_observing_performance.tex;05_initial_samples.tex,"44,569",summarize.py / science.py tables/after_science.csv multi,yes
+multiSpan,37.0,04_observing_performance.tex;05_initial_samples.tex,37.1,summarize.py / science.py tables/after_science.csv multiSpan,yes
+goodPhot,"749,575",04_observing_performance.tex,"732,948",summarize.py / science.py tables/after_science.csv goodPhot,yes
+searched,855,frontmatter.tex;04_observing_performance.tex;05_initial_samples.tex,846,summarize.py / periods.py + compare.py tables/sampling.csv after searched,yes
+accepted,86,frontmatter.tex;04_observing_performance.tex;05_initial_samples.tex;07_discussion_and_conclusions.tex,85,summarize.py / periods.py + compare.py tables/sampling.csv after accepted,yes
+neaN,227,frontmatter.tex;05_initial_samples.tex,197,summarize.py / science.py tables/after_regions.csv NEO (q < 1.3 AU) N,yes
+neaPos,"1,559",05_initial_samples.tex,"1,518",summarize.py / science.py tables/after_regions.csv NEO (q < 1.3 AU) Pos,yes
+neaMulti,119,05_initial_samples.tex,118,summarize.py / science.py tables/after_regions.csv NEO (q < 1.3 AU) Multi,yes
+neaSpan,14.9,05_initial_samples.tex,14.4,summarize.py / science.py tables/after_regions.csv NEO (q < 1.3 AU) Span,yes
+marsN,761,05_initial_samples.tex,640,summarize.py / science.py tables/after_regions.csv Mars-crosser N,yes
+marsPos,"7,153",05_initial_samples.tex,"6,980",summarize.py / science.py tables/after_regions.csv Mars-crosser Pos,yes
+marsMulti,412,05_initial_samples.tex,406,summarize.py / science.py tables/after_regions.csv Mars-crosser Multi,yes
+marsSpan,29.5,05_initial_samples.tex,29.5,summarize.py / science.py tables/after_regions.csv Mars-crosser Span,yes
+innerN,889,05_initial_samples.tex,719,summarize.py / science.py tables/after_regions.csv Inner belt / Hungaria N,yes
+innerPos,"5,908",05_initial_samples.tex,"5,673",summarize.py / science.py tables/after_regions.csv Inner belt / Hungaria Pos,yes
+innerMulti,428,05_initial_samples.tex,413,summarize.py / science.py tables/after_regions.csv Inner belt / Hungaria Multi,yes
+innerSpan,22.5,05_initial_samples.tex,22.9,summarize.py / science.py tables/after_regions.csv Inner belt / Hungaria Span,yes
+mainN,"77,238",05_initial_samples.tex,"64,055",summarize.py / science.py tables/after_regions.csv Main belt N,yes
+mainPos,"766,451",05_initial_samples.tex,"746,672",summarize.py / science.py tables/after_regions.csv Main belt Pos,yes
+mainMulti,"44,117",05_initial_samples.tex,"42,779",summarize.py / science.py tables/after_regions.csv Main belt Multi,yes
+mainSpan,37.7,05_initial_samples.tex,37.7,summarize.py / science.py tables/after_regions.csv Main belt Span,yes
+outerN,760,05_initial_samples.tex,611,summarize.py / science.py tables/after_regions.csv Outer belt / Hilda N,yes
+outerPos,"9,790",05_initial_samples.tex,"9,561",summarize.py / science.py tables/after_regions.csv Outer belt / Hilda Pos,yes
+outerMulti,447,05_initial_samples.tex,429,summarize.py / science.py tables/after_regions.csv Outer belt / Hilda Multi,yes
+outerSpan,50.7,05_initial_samples.tex,50.6,summarize.py / science.py tables/after_regions.csv Outer belt / Hilda Span,yes
+trojanN,688,05_initial_samples.tex;07_discussion_and_conclusions.tex,595,summarize.py / science.py tables/after_regions.csv Jupiter Trojan region N,yes
+trojanPos,"6,714",05_initial_samples.tex,"6,571",summarize.py / science.py tables/after_regions.csv Jupiter Trojan region Pos,yes
+trojanMulti,426,05_initial_samples.tex,413,summarize.py / science.py tables/after_regions.csv Jupiter Trojan region Multi,yes
+trojanSpan,50.4,05_initial_samples.tex,50.0,summarize.py / science.py tables/after_regions.csv Jupiter Trojan region Span,yes
+farN,28,05_initial_samples.tex,14,summarize.py / science.py tables/after_regions.csv Distant (a ≥ 5.4 au) N,yes
+farPos,312,05_initial_samples.tex,291,summarize.py / science.py tables/after_regions.csv Distant (a ≥ 5.4 au) Pos,yes
+farMulti,11,05_initial_samples.tex,11,summarize.py / science.py tables/after_regions.csv Distant (a ≥ 5.4 au) Multi,yes
+farSpan,69.8,05_initial_samples.tex,69.8,summarize.py / science.py tables/after_regions.csv Distant (a ≥ 5.4 au) Span,yes
+a80605Points,48,05_initial_samples.tex,48,summarize.py / compare.py tables/after_diagnostics.csv corrected 80605 points,yes
+a80605Nights,10,05_initial_samples.tex,10,summarize.py / compare.py tables/after_diagnostics.csv corrected 80605 nights,yes
+a80605Span,32.0,05_initial_samples.tex,32.0,summarize.py / compare.py tables/after_diagnostics.csv corrected 80605 span_d,yes
+a80605Amp,0.74,05_initial_samples.tex,0.74,summarize.py / compare.py tables/after_diagnostics.csv corrected 80605 amplitude_mag,yes
+a80605Phot,$2.50725\pm0.00016$,05_initial_samples.tex,$2.50725\pm0.00016$,summarize.py / compare.py tables/after_diagnostics.csv corrected 80605 P_h sigma_h,yes
+a80605Spin,$5.01441\pm0.00031$,05_initial_samples.tex,$5.01441\pm0.00031$,summarize.py / compare.py tables/after_diagnostics.csv corrected 80605 long_h long_err,yes
+a104179Points,52,05_initial_samples.tex;appendix_periods.tex,49,summarize.py / compare.py tables/after_diagnostics.csv corrected 104179 points,yes
+a104179Nights,10,05_initial_samples.tex,9,summarize.py / compare.py tables/after_diagnostics.csv corrected 104179 nights,yes
+a104179Span,45.9,05_initial_samples.tex,40.9,summarize.py / compare.py tables/after_diagnostics.csv corrected 104179 span_d,yes
+a104179Amp,0.54,05_initial_samples.tex,0.54,summarize.py / compare.py tables/after_diagnostics.csv corrected 104179 amplitude_mag,yes
+a104179Phot,$3.04711\pm0.00026$,05_initial_samples.tex,$3.04713\pm0.00031$,summarize.py / compare.py tables/after_diagnostics.csv corrected 104179 P_h sigma_h,yes
+a104179Spin,$6.09499\pm0.00066$,05_initial_samples.tex,$6.09504\pm0.00076$,summarize.py / compare.py tables/after_diagnostics.csv corrected 104179 long_h long_err,yes
+a159781Points,65,05_initial_samples.tex,65,summarize.py / compare.py tables/after_diagnostics.csv corrected 159781 points,yes
+a159781Nights,7,05_initial_samples.tex,7,summarize.py / compare.py tables/after_diagnostics.csv corrected 159781 nights,yes
+a159781Span,14.1,05_initial_samples.tex,14.1,summarize.py / compare.py tables/after_diagnostics.csv corrected 159781 span_d,yes
+a159781Amp,0.58,05_initial_samples.tex,0.58,summarize.py / compare.py tables/after_diagnostics.csv corrected 159781 amplitude_mag,yes
+a159781Phot,$4.7483\pm0.0016$,05_initial_samples.tex,$4.7483\pm0.0016$,summarize.py / compare.py tables/after_diagnostics.csv corrected 159781 P_h sigma_h,yes
+a159781Spin,$9.4980\pm0.0035$,05_initial_samples.tex,$9.4980\pm0.0035$,summarize.py / compare.py tables/after_diagnostics.csv corrected 159781 long_h long_err,yes
+a190434Points,97,05_initial_samples.tex,96,summarize.py / compare.py tables/after_diagnostics.csv corrected 190434 points,yes
+a190434Nights,14,05_initial_samples.tex,14,summarize.py / compare.py tables/after_diagnostics.csv corrected 190434 nights,yes
+a190434Span,46.0,05_initial_samples.tex,46.0,summarize.py / compare.py tables/after_diagnostics.csv corrected 190434 span_d,yes
+a190434Amp,0.54,05_initial_samples.tex,0.53,summarize.py / compare.py tables/after_diagnostics.csv corrected 190434 amplitude_mag,yes
+a190434Phot,$2.55249\pm0.00013$,05_initial_samples.tex,$2.55250\pm0.00013$,summarize.py / compare.py tables/after_diagnostics.csv corrected 190434 P_h sigma_h,yes
+a190434Spin,$5.10498\pm0.00024$,05_initial_samples.tex,$5.10501\pm0.00024$,summarize.py / compare.py tables/after_diagnostics.csv corrected 190434 long_h long_err,yes
+a194592Points,77,05_initial_samples.tex,77,summarize.py / compare.py tables/after_diagnostics.csv corrected 194592 points,yes
+a194592Nights,13,05_initial_samples.tex,13,summarize.py / compare.py tables/after_diagnostics.csv corrected 194592 nights,yes
+a194592Span,38.0,05_initial_samples.tex,38.0,summarize.py / compare.py tables/after_diagnostics.csv corrected 194592 span_d,yes
+a194592Amp,0.47,05_initial_samples.tex,0.47,summarize.py / compare.py tables/after_diagnostics.csv corrected 194592 amplitude_mag,yes
+a194592Phot,$2.85097\pm0.00024$,05_initial_samples.tex,$2.85097\pm0.00024$,summarize.py / compare.py tables/after_diagnostics.csv corrected 194592 P_h sigma_h,yes
+a194592Spin,$5.70164\pm0.00050$,05_initial_samples.tex,$5.70164\pm0.00050$,summarize.py / compare.py tables/after_diagnostics.csv corrected 194592 long_h long_err,yes
+singleSpan,12,frontmatter.tex;05_initial_samples.tex,12,summarize.py / periods.py + compare.py tables/sampling.csv after singleSpan,yes
+fullSpan,46,frontmatter.tex;05_initial_samples.tex,46,summarize.py / periods.py + compare.py tables/sampling.csv after fullSpan,yes
+needFields,69,frontmatter.tex;05_initial_samples.tex;07_discussion_and_conclusions.tex,67,summarize.py / periods.py + compare.py tables/sampling.csv after needFields,yes
+matches,79,frontmatter.tex;05_initial_samples.tex;07_discussion_and_conclusions.tex,80,summarize.py / periods.py + compare.py tables/sampling.csv after matches,yes
+withRef,81,frontmatter.tex;05_initial_samples.tex,81,summarize.py / periods.py + compare.py tables/sampling.csv after withRef,yes
+pmin,2.51,frontmatter.tex;05_initial_samples.tex,2.51,summarize.py / compare.py tables/after_diagnostics.csv corrected P_h / odd_p extrema or 104179 native to corrected delta_bic_next,yes
+pmax,4.75,frontmatter.tex;05_initial_samples.tex,4.75,summarize.py / compare.py tables/after_diagnostics.csv corrected P_h / odd_p extrema or 104179 native to corrected delta_bic_next,yes
+ocMid,0.15,04_observing_performance.tex,0.14,summarize.py / science.py tables/after_science.csv ocMid,yes
+ocRA,+0.45,04_observing_performance.tex,+0.45,summarize.py / science.py tables/after_science.csv ocRA,yes
+ocDec,+0.19,04_observing_performance.tex,+0.19,summarize.py / science.py tables/after_science.csv ocDec,yes
+typNights,two,05_initial_samples.tex,three,summarize.py / science.py tables/after_science.csv typNights,yes
+mbFrac,95.8,05_initial_samples.tex,95.8,summarize.py / science.py tables/after_science.csv mbFrac,yes
+step,15,05_initial_samples.tex,15,summarize.py / science.py tables/after_science.csv step,yes
+trail,0.23,05_initial_samples.tex,0.23,summarize.py / science.py tables/after_science.csv trail,yes
+spanDays,37,05_initial_samples.tex,37,summarize.py / science.py tables/after_science.csv multiSpan,yes
+onlyCross,"7,365",05_initial_samples.tex,"6,618",summarize.py / science.py tables/after_science.csv onlyCross,yes
+singleEligible,99,05_initial_samples.tex,98,summarize.py / periods.py + compare.py tables/sampling.csv after singleEligible,yes
+later,77,05_initial_samples.tex,76,summarize.py / periods.py + compare.py tables/sampling.csv after later,yes
+trimEligible,265,05_initial_samples.tex,263,summarize.py / periods.py + compare.py tables/sampling.csv after trimEligible,yes
+trimFull,34,05_initial_samples.tex,35,summarize.py / periods.py + compare.py tables/sampling.csv after trimFull,yes
+trimKept,17,05_initial_samples.tex,18,summarize.py / periods.py + compare.py tables/sampling.csv after trimKept,yes
+refPool,542,05_initial_samples.tex,536,summarize.py / periods.py + compare.py tables/sampling.csv after refPool,yes
+fastOK,72,05_initial_samples.tex,74,summarize.py / periods.py + compare.py tables/sampling.csv after fastOK,yes
+fastN,335,05_initial_samples.tex,331,summarize.py / periods.py + compare.py tables/sampling.csv after fastN,yes
+midOK,7,05_initial_samples.tex,6,summarize.py / periods.py + compare.py tables/sampling.csv after midOK,yes
+midN,88,05_initial_samples.tex,88,summarize.py / periods.py + compare.py tables/sampling.csv after midN,yes
+slowOK,none,05_initial_samples.tex,none,summarize.py / periods.py + compare.py tables/sampling.csv after slowOK,yes
+slowN,119,05_initial_samples.tex,117,summarize.py / periods.py + compare.py tables/sampling.csv after slowN,yes
+amp,0.58,05_initial_samples.tex,0.58,summarize.py / periods.py + compare.py tables/sampling.csv after amp,yes
+singleNight,47,05_initial_samples.tex,46,summarize.py / compare.py tables/after_night.csv field count / median range_mag or Sep 2+3 n,yes
+objectNight,54,05_initial_samples.tex,53,summarize.py / compare.py tables/after_night.csv field count / median range_mag or Sep 2+3 n,yes
+corrRange,0.00045,05_initial_samples.tex,0.00046,summarize.py / compare.py tables/after_night.csv field count / median range_mag or Sep 2+3 n,yes
+mixNight,seven,05_initial_samples.tex,seven,summarize.py / compare.py tables/after_night.csv field count / median range_mag or Sep 2+3 n,yes
+corrCross,0.116,05_initial_samples.tex,0.116,summarize.py / compare.py tables/after_night.csv field count / median range_mag or Sep 2+3 n,yes
+ctrlTriples,"20,549",05_initial_samples.tex,"20,491",summarize.py / controls.py tables/controls.csv linked + test or tables/profile_controls.csv conclusive width and PSF,yes
+ctrlTest,"9,666",05_initial_samples.tex,"9,631",summarize.py / controls.py tables/controls.csv linked + test or tables/profile_controls.csv conclusive width and PSF,yes
+ctrlObj,"1,616",05_initial_samples.tex,"1,605",summarize.py / controls.py tables/controls.csv linked + test or tables/profile_controls.csv conclusive width and PSF,yes
+ctrlNights,68,05_initial_samples.tex,68,summarize.py / controls.py tables/controls.csv linked + test or tables/profile_controls.csv conclusive width and PSF,yes
+ctrlReverse,None,05_initial_samples.tex,None,summarize.py / controls.py tables/controls.csv linked + test or tables/profile_controls.csv conclusive width and PSF,yes
+ctrlConcl,190,05_initial_samples.tex,189,summarize.py / controls.py tables/controls.csv linked + test or tables/profile_controls.csv conclusive width and PSF,yes
+ctrlTotal,207,05_initial_samples.tex,206,summarize.py / controls.py tables/controls.csv linked + test or tables/profile_controls.csv conclusive width and PSF,yes
+ctrlReject,none,05_initial_samples.tex,none,summarize.py / controls.py tables/controls.csv linked + test or tables/profile_controls.csv conclusive width and PSF,yes
+oddLow,0.14,appendix_periods.tex,0.15,summarize.py / compare.py tables/after_diagnostics.csv corrected P_h / odd_p extrema or 104179 native to corrected delta_bic_next,yes
+oddHigh,0.29,appendix_periods.tex,0.24,summarize.py / compare.py tables/after_diagnostics.csv corrected P_h / odd_p extrema or 104179 native to corrected delta_bic_next,yes
+ezDates,25,appendix_periods.tex,25,summarize.py / compare.py tables/after_night.csv field count / median range_mag or Sep 2+3 n,yes
+ezPeak,3.047,appendix_periods.tex,3.047,summarize.py / compare.py tables/after_diagnostics.csv corrected 104179 P_h,yes
+ezAlt,6.983,appendix_periods.tex,6.983,summarize.py / compare.py tables/after_diagnostics.csv corrected 104179 alternative_h,yes
+bicBefore,10.36,appendix_periods.tex,10.92,summarize.py / compare.py tables/after_diagnostics.csv corrected P_h / odd_p extrema or 104179 native to corrected delta_bic_next,yes
+bicAfter,8.54,appendix_periods.tex,9.12,summarize.py / compare.py tables/after_diagnostics.csv corrected P_h / odd_p extrema or 104179 native to corrected delta_bic_next,yes
+mzPeak,4.748,appendix_periods.tex,4.748,summarize.py / compare.py tables/after_diagnostics.csv corrected 159781 P_h,yes
+mzAlt,5.921,appendix_periods.tex,5.921,summarize.py / compare.py tables/after_diagnostics.csv corrected 159781 alternative_h,yes
+mzBIC,16.7,appendix_periods.tex,16.7,summarize.py / compare.py tables/after_diagnostics.csv corrected 159781 delta_bic_next,yes
+mzPSF,2.9,appendix_periods.tex,2.9,summarize.py / compare.py tables/after_diagnostics.csv corrected 159781 PSF_gap,yes
+ricP,7.2633,appendix_periods.tex,6.6642,summarize.py / compare.py tables/after_diagnostics.csv native 1514 P_h,yes
+ricAlias,1.0020,appendix_periods.tex,1.2991,summarize.py / compare.py tables/after_references.csv 1514 frequency offset from 1 x reference,yes
+ricOmit,6.6642,appendix_periods.tex,10.4257,summarize.py / compare.py tables/omissions.csv 1514 native after 20260508. The old 20260308 omission no longer exists.,yes
+roeP,3.2216,appendix_periods.tex,3.2216,summarize.py / compare.py tables/after_diagnostics.csv native 1557 P_h,yes
+roeAlias,1.0025,appendix_periods.tex,1.0025,summarize.py / compare.py tables/after_references.csv 1557 frequency offset from 2 x reference,yes

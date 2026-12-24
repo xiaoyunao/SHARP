@@ -1,0 +1,93 @@
+\section{Telescope, Survey Design, and Calibration}
+\label{sec:survey}
+
+The $2.94^\circ\times2.95^\circ$ field of the Xinglong Schmidt telescope allows SHARP to survey a broad band along the ecliptic. Visits to neighboring fields fill the interval between successive exposures of a given field. Astrometry and photometry tied to Gaia allow measurements from different fields to be combined as an asteroid moves across the sky.
+
+\subsection{The telescope and survey fields}
+\label{sec:facility}
+
+The 60/90~cm Schmidt telescope at Xinglong Observatory is equatorially mounted. For topocentric calculations we adopt a longitude of $117.575^\circ$ E, a latitude of $40.393^\circ$ N, and an elevation of 960~m. The Minor Planet Center (MPC) observatory code is 327. The telescope has a 0.60~m entrance aperture and an $f/3$ optical system. A CCD camera developed at the National Astronomical Observatories, Chinese Academy of Sciences, records a field of approximately $8.7~\degsq$ on $9{,}216\times9{,}232$ pixels. The pixel size is $10~\mu$m, giving a scale of $1.15\asec$ per pixel. The detector is read out through 16 channels in parallel. Table~\ref{tab:design} summarizes the instrument and survey parameters.
+
+Unfiltered exposures make use of the full optical response of the telescope and CCD. We denote the resulting white-light band by $W$ and define its magnitude scale empirically in Section~\ref{sec:calib}. During a 30~s exposure, an asteroid moving at $30~\rateunit$ travels $0.25\asec$, about one fifth of a pixel. Its image is therefore nearly indistinguishable in shape from that of a field star under typical observing conditions. Figure~\ref{fig:exposure} shows one such exposure and enlargements of four asteroids in the field.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=.98\linewidth]{fig01_exposure.pdf}
+\caption{A 30~s white-light exposure obtained on 2025 November~21. Crosses in the full field mark known asteroids. The four labeled asteroids are shown at right, with their white-light aperture magnitudes (labeled $g_{\rm aper}$) and angular offsets from the predicted positions at mid-exposure. The MJD in the left panel gives the start of the exposure. The sky background has been subtracted for display.}
+\label{fig:exposure}
+\end{figure}
+
+\begin{table}[tbp]
+\centering
+\caption{Telescope and Survey Parameters}
+\label{tab:design}
+\par\noindent\hbox to\textwidth{\hss\kern-6pt%
+\def\countcols#1\relax{}% No column numbering. Avoid stray preamble space in AASTeX 7.0.1.
+\begin{tabular}{ll}
+\hline\hline
+Parameter & Value\\
+\hline
+Entrance aperture (m) & 0.60\\
+Focal ratio & $f/3$\\
+Detector format (pixels) & $9{,}216\times9{,}232$\\
+Pixel size ($\mu$m) & 10\\
+Pixel scale (arcsec pixel$^{-1}$) & 1.15\\
+Field of view (deg) & $2.94\times2.95$\\
+Readout channels & 16\\
+Observing band & White light ($W$)\\
+Exposure time (s) & 30\\
+Planned fields & 1,855\\
+Ecliptic latitude of field centers (deg) & $-18.5$ to $+16.3$\\
+Visits per sequence & 3\\
+Nominal revisit interval (min) & 30\\
+\hline
+\end{tabular}\kern6pt\hss}\par
+\end{table}
+
+The survey grid follows rows of constant J2000 ecliptic latitude $\beta$. For a planning footprint of $w\times h=2.970^\circ\times2.972^\circ$, the nominal center spacings are $\Delta\beta=0.9h$ and $\Delta\lambda=0.9w/\cos\beta$, with alternate rows shifted by half a longitude step. The 1,855 field centers occupy 14 rows from $\beta=-18.5^\circ$ to $+16.3^\circ$. The spacing leaves a margin at the edges of adjacent images. Because the CCD axes follow equatorial coordinates, the angle between an image edge and a row varies with ecliptic longitude. From the intersections of the planned footprints, the median overlap as a fraction of the smaller field area is 10.3\% for neighbors in the same row and 7.0\% for overlapping neighbors in adjacent rows.
+
+\subsection{Observing strategy}
+\label{sec:design}
+
+At an angular speed of $30~\rateunit$, an asteroid moves $15\asec$ in half an hour, several times the typical stellar full width at half maximum (FWHM) at Xinglong. The nominal sequence consists of three 30~min passes over the same group of fields. The group occupies 90~min of telescope time. A particular field is visited at offsets of approximately 0, 30, and 60~min from its first exposure.
+
+The scheduling algorithm evolved during the first year. We describe the version in use at the end of that year. Observations are scheduled with the Sun below $-12^\circ$. For a field to be observable, its center must lie at least $30^\circ$ above the horizon and at least $(2.5+54f-16f^2)^\circ$ from the Moon, where $f$ is the illuminated fraction of the lunar disk. The scheduler evaluates both conditions every 10~min from the start of the sequence through 90~min. A field must meet both at the start and at a total of at least five of the ten times.
+
+The choice among these fields favors regions with relatively few previous exposures and regions that are accessible for only a short part of the year. Up to an additive constant common to all eligible fields, the priority of field $i$ is
+\begin{equation}
+ P_i=2.5\left(1-\frac{N_i}{N_{\max}}\right)
+       +1.8\,R_i+1.2\,A_i+V_i ,
+ \label{eq:priority}
+\end{equation}
+where $N_i$ is initialized from the exposure history available for field $i$ at planning time, and $N_{\max}=\max(1,\max_j N_j)$ over the survey grid. The remaining terms describe the time since the last visit, the altitude at the start of the sequence, and the annual visibility of the field,
+\begin{align}
+ R_i &= \min(\Delta d_i/3,1), &
+ A_i &= \min\!\left(\frac{h_i-30^\circ}{30^\circ},1\right), &
+ V_i &= 1-0.9\,\frac{D_i-1}{364}.
+ \label{eq:priority_terms}
+\end{align}
+Here $\Delta d_i$ is the number of nights since the field was last observed, $h_i$ is its altitude, and $D_i$ is the estimated number of nights per year on which it is observable, bounded between 1 and 365. A field with no previous observations has $R_i=1$. The exposure count carries the largest weight. The priority for a repeat visit rises over the next three nights, while the altitude term favors observations at low air mass up to an altitude of $60^\circ$.
+
+The field with the highest priority defines a neighborhood of up to 45 eligible fields. Starting just beyond the largest gap in right ascension, the scheduler visits the fields in order of increasing right ascension until the half-hour pass is full. The nominal allocation of 30~s for exposure, 15~s for readout, and 35~s for slewing allows about 22 fields per pass. Repeating the same path keeps the interval between visits nearly uniform across the group.
+
+After each sequence the planned exposures contribute to the priorities for the rest of that night. A field can therefore be visited again in a later sequence on the same night. When less than an hour remains before morning twilight, a shorter sequence can use the remaining time by reducing the number of fields and, if necessary, the number of passes.
+
+\subsection{Astrometric and photometric calibration}
+\label{sec:calib}
+
+After bias subtraction and flat-fielding \citep{Li2026InPrep}, SExtractor \citep{BertinArnouts1996} measures the windowed centroids and aperture fluxes of sources in each image. The astrometric reference frame is Gaia EDR3 \citep{GaiaEDR32021,Lindegren2021EDR3}. The reference positions are propagated from J2016.0 to the epoch of observation using the available stellar proper motions. A tangent-plane solution with polynomial distortion, fitted with SCAMP \citep{Bertin2006SCAMP}, converts the centroids to equatorial coordinates.
+
+The broad spectral response of the CCD makes the transformation from Gaia $G$ to the SHARP white-light band $W$ color dependent. For photometric reference stars matched within $1\asec$ of their Gaia catalog positions at J2016.0, the adopted relation uses $x=G_{\rm BP}-G_{\rm RP}-0.340675$ from Gaia EDR3 photometry \citep{Riello2021EDR3} and gives
+\begin{equation}
+ W_{\rm ref}=G+0.078252-0.110426x+0.194649x^2-0.039712x^3 .
+ \label{eq:color}
+\end{equation}
+The reference sample normally includes stars with $0.5<x<2.5$ and $W_{\rm ref}<15$. In fields with fewer than 50 such stars the limit is extended to $W_{\rm ref}=18$. The zero point $ZP$ of each exposure is the $2.5\sigma$-clipped median of $W_{\rm ref}-m_{18}$, where $m_d$ denotes the instrumental magnitude in an aperture of diameter $d$ pixels.
+
+For the fainter asteroid images, a smaller aperture of radius 4~pixels ($4.6\asec$) reduces the contribution of sky noise. The same reference stars provide the aperture correction. For an aperture flux $F_8$ in analog-to-digital units (ADU), the calibrated magnitude is
+\begin{equation}
+ W=ZP-2.5\log_{10} F_8+C_8,\qquad
+ C_8={\rm median}(m_{18}-m_8).
+ \label{eq:apercal}
+\end{equation}
+The transformation from $W$ to a standard $g$ or $V$ magnitude depends on the source spectrum.

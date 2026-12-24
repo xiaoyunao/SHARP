@@ -1,0 +1,63 @@
+\section{Asteroid Searches and Light Curves}
+\label{sec:processing}
+
+SHARP uses the predicted positions of known asteroids to assemble light curves across fields and nights, even when a field was observed only once on a given night. A complementary search identifies sources by their motion in successive images and then checks the tracks against known orbits (Figure~\ref{fig:workflow}).
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fig02_workflow.pdf}
+\caption{Asteroid identification in SHARP. The upper branch associates detections with known asteroids. The lower branch identifies moving sources in successive images of a field. A wider positional match removes tracks of known asteroids from the candidate sample. L1 and L2 denote calibrated images and source catalogs. ADES is the Astrometric Data Exchange Standard.}
+\label{fig:workflow}
+\end{figure}
+
+\subsection{Known asteroids}
+\label{sec:known_method}
+
+For each exposure, the detector corners define the sky area in which an asteroid could have been recorded. We compute topocentric ephemerides for Xinglong at mid-exposure with \texttt{Aleph}\footnote{\url{https://github.com/josepenaz/ephs}} \citep{PenaZamudioFuentes2021ALEPH} using the Lowell Observatory \texttt{astorb} orbital elements \citep{Moskovitz2022Astorb}. The initial search extends $0.05^\circ$ beyond the most distant corner. Projecting the predicted positions onto the detector then restricts the sample to the exposed area. A prediction limit of $V=22.5$ allows for errors in predicted brightness and the different spectral responses of $V$ and $W$.
+
+We first select the nearest detection within $1\asec$ of each predicted position. A field star may satisfy this criterion even when the asteroid is too faint to detect. Following \citet{XiaoGOTTA}, we discard the measurement if the observed centroid lies within $1\asec$ of a source in the Gaia DR3 astrometric catalog \citep{GaiaDR3}. We propagate positions from J2016.0 to mid-exposure using both proper-motion components when available. Otherwise we use the catalog position. We impose no magnitude cut on Gaia sources and do not substitute a second detection. This cut also excludes genuine detections during close passages across cataloged stars. The remaining positions trace the asteroid across the survey footprint. We combine the corresponding unflagged aperture magnitudes by asteroid to construct its light curve.
+
+\subsection{Motion in successive exposures}
+\label{sec:motion_method}
+
+During part of the first year, offsets introduced by the telescope control system displaced some exposures from their commanded coordinates. The outlying patches in Figure~\ref{fig:coverage}a illustrate the effect. To identify images of the same sky area, the motion search groups exposures by measured pointing. The first exposure of the night starts a group. Each subsequent exposure joins the first group whose initial center is within $0.5^\circ$ of its own center, or starts a new group if none qualifies. Keeping the first center fixed prevents a sequence of small offsets from linking widely separated fields.
+
+\begin{figure}[tbp]
+\centering
+\annualplot{fig03_coverage_and_known_sky.pdf}{\linewidth}
+\caption{First-year observations in J2000 ecliptic coordinates. (a) Exposure counts from the four sky corners of each calibrated image, accumulated on a HEALPix grid with $N_{\rm side}=512$ and sampled at $0.25^\circ$ for display. (b) Number of individual measurements of known asteroids per pixel at $N_{\rm side}=128$. The orange curve marks the celestial equator. Both color scales are logarithmic.}
+\label{fig:coverage}
+\end{figure}
+
+Field stars dominate the source lists. Removing their repeated detections reduces the number of unrelated pairs that could be linked by chance. For this search, a source must have an unflagged detection, a point-spread function (PSF) magnitude of 21 or brighter, and a position clear of detector-edge artifacts. Matches within $1.5\asec$ of Gaia stars are removed. The exposure with the most remaining detections then serves as a reference for fainter stationary sources. If a source in this exposure has a counterpart within $2\asec$ in another exposure, both the reference detection and its counterparts are removed.
+
+Over a typical sequence the sky motion of most asteroids is nearly uniform. Two successive detections give a trial angular velocity. The search covers rates of $3$--$63~\rateunit$, chosen to include the typical apparent motion of asteroids. A difference of up to 1~mag in PSF magnitude allows for photometric noise and intrinsic brightness changes. A third detection extends the pair into a track if the two successive rates agree within $5~\rateunit$ and their directions within $10^\circ$. The same criteria allow longer tracks to be assembled from pairs with a common detection \citep{Kubica2007,Denneau2013}.
+
+A single night seldom constrains a unique orbit. We use trial heliocentric arcs to check whether the measured positions are consistent with orbital motion \citep{Holman2018}. For each trial distance, the first and last lines of sight intersect a sphere centered on the Sun. The two intersections and the elapsed time define a Lambert problem \citep{Izzo2015}. The eight trial radii run from 1.3 to 4.1~au in steps of 0.4~au. We test the full track and subsets of linked pairs. Trial arcs must have topocentric distances greater than 0.02~au at both ends. The speed limit is $140~{\rm km~s}^{-1}$ for the initial trials and $35~{\rm km~s}^{-1}$ for the final heliocentric solution. We require at least two linked pairs and three retained positions. The radial residuals of the retained positions must have an rms of at most $5\asec$ and a maximum of at most $8\asec$. A separate linear fit to all positions in the tangent plane must have an rms residual of at most $10\asec$.
+
+\subsection{Distinguishing moving objects from optical ghosts}
+\label{sec:screen}
+
+An asteroid with an uncertain ephemeris may lie outside the $1\asec$ radius used for precision measurements. In the motion search a positional match within $1.5\asec$ of a predicted asteroid at any epoch is sufficient to remove a track. We examine the remaining sources in the context of the surrounding stars.
+
+Diffuse optical reflections spread their light over a larger area than a star of similar flux. In contrast, even at the upper search limit of $63~\rateunit$, an asteroid trails by only $0.53\asec$ in a 30~s exposure, well below the median stellar FWHM of $\yrFWHM\asec$ at Xinglong. We compare the width and concentration of each image with those of local stars, then fit an empirical stellar PSF to detect more subtle broadening.
+
+Compact ghosts can pass both tests. A change in telescope pointing offers a way to recognize them even when their profiles are stellar. Let $\mathbf D_i$ be the displacement on the CCD of a fixed sky position and $\mathbf S_i$ the displacement of the candidate, both measured relative to the middle exposure. The world coordinate solution predicts $\mathbf D_i$. A reflection moving in the opposite direction to the stars has $\mathbf S_i\simeq-\mathbf D_i$, so its apparent displacement relative to the stars is approximately $-2\mathbf D_i$. A steady drift in pointing can therefore mimic a linear sky track. If the drift changes direction, the apparent motion of the reflection changes with it.
+
+We applied this diagnostic retrospectively to tracks from the first-year search at $3$--$63~\rateunit$, evaluating the two profile criteria independently of the pointing test. Where additional exposures of the same field were available, we used them to predict the original positions under two hypotheses, motion tied to pointing and uniform motion on the sky. We flag a reflection only if it shows the reverse displacement and the pointing model better describes both sets of positions. Appendix~\ref{app:cuts} gives the selection criteria. The final visual inspection uses time-ordered images to identify blends, diffraction features, and reflections.
+
+\subsection{Photometric periods}
+\label{sec:periodmethod}
+
+We search for rotational modulation in isolated, uniquely identified asteroids with at least 40 measurements over four or more nights. Each contributing night must supply at least three measurements with a signal-to-noise ratio of 10 or higher. The observing times are exposure midpoints converted to barycentric dynamical time and corrected for the approximate geocentric light travel time to the asteroid.
+
+Changes in distance and solar phase angle can alter the mean brightness between nights. To separate this variation from the rotational signal, we fit a common Fourier series with a free constant $c_n$ for each night $n$ \citep[see also][]{Gowanlock2024,XiaoGOTTA}. At frequency $f$ the model is
+\begin{equation}
+ W_i=c_{n(i)}+\sum_{k=1}^{K}\left[u_k\cos(2\pi kft_i)+v_k\sin(2\pi kft_i)\right].
+ \label{eq:period}
+\end{equation}
+The period search uses $K=2$ and frequencies from 0.2 to 24~d$^{-1}$. We add 0.03~mag in quadrature to the formal uncertainties to limit the leverage of bright measurements in the weighted fit. The nightly constants preserve the shape of the variation within each night but reduce sensitivity to periods long compared with a night's coverage. When two fields contribute on the same night, a single constant cannot absorb a difference in their photometric zero points. We examine the effect of such offsets in Sections~\ref{sec:quality} and \ref{sec:timecoverage}.
+
+We select the preferred frequency before comparing it with catalog periods. Daily gaps in the time series can produce competing peaks separated by about one cycle per day \citep{VanderPlas2018}. We compare the best fit with these aliases and other local minima using the Bayesian information criterion, $\mathrm{BIC}=\chi^2+k_{\rm fit}\ln N$, where $N$ is the number of measurements and $k_{\rm fit}$ includes the fitted frequency. At the selected frequency the Fourier coefficients must remain consistent across adjacent aperture sizes. We also check whether a fit to the other nights reproduces the brightness variations within an omitted night. The numerical criteria are given in Appendix~\ref{app:cuts}.
+
+An elongated body can present a similar projected area twice per rotation. We therefore distinguish the observed brightness period $P_{\rm phot}=1/f$ from a possible double-peaked rotation at $2P_{\rm phot}$. A fourth-order fit near $f/2$ allows the two halves of the folded curve to differ. Its even harmonics reproduce the original model, while the odd harmonics measure differences between alternate maxima or minima. Period errors are local covariance estimates, with the covariance scaled by the larger of unity and the reduced $\chi^2$. Appendix~\ref{app:periods} examines the evidence for unequal maxima and competing frequencies in five light curves.

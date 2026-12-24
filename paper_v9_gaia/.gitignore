@@ -1,0 +1,11 @@
+private/
+__pycache__/
+*.log
+inputs/
+
+*.aux
+*.out
+*.blg
+*.synctex.gz
+*.fdb_latexmk
+*.fls
