@@ -1,0 +1,16 @@
+# Private record layout
+
+All IDs, coordinates, links, stellar lists, measurements, path names and frame-level checks remain on the station. The released CSVs aggregate them. No sky-nearest joins are used between products.
+
+| Private file | Key and content |
+|---|---|
+| `index.csv` | Unique pair of directory night and exposure. Original name, normalized catalog basename, physical night, exposure key, midpoint UTC, requested seconds, reconciled filter and quality mask. |
+| `graph/<directory>.json` | One row per path, with original linkage ID, export aliases, ordered tracklet IDs and ordered (catalog, objID) members. Coordinates store RA, Dec, MJD and PSF magnitude. Includes orbit fit and quality, matched member count, candidate outcome and its reconstruction. Exclusions keep original IDs and complete sequences separately. |
+| `geometry/<directory>.json` | Per-path measurements keyed by canonical hash. Field, date and frame membership come from the ordered catalog names and frame array. Supplementary points store frame indices and IDs separately. Radius, closure failures, number of extra points, time span, stellar displacement span and rms, correlation, rms of summed displacements, threshold, geometry class, held-out and training residuals, and automatic flag. Fields absent after a failed check are unavailable. |
+| `votes/<directory>/<catalog>.json` | Cached per-detection results, keyed by integer objID as text. Input size and modification time, centroid, extraction flags, local star count, width and stellar median, ratio, stellarity, training star IDs, validation count and median width, fitted width, chi-square gain, convergence, bounds, individual decisions and failure reasons. Read only members of the admitted path. |
+| `links.parquet` | One row per admitted hash with directory and physical night, original ID, legacy hash, origin, nested membership, reverse decision, retained full-precision measurements, training and held-out flags, both profile outcomes, combined result, missing vote counts and separate quality flags. |
+| `replay/` | Missing-night reconstructions and intact-night reference run. Includes scratch logs, masked catalogs, pair graph and orbit results. |
+
+The canonical hash is SHA-256 of compact JSON containing the physical night string followed by the ordered list of [directory night, catalog basename, integer ID] triples. The legacy audit hash joins the directory night and sorted catalog:ID pairs with vertical bars. The latter is used for earlier-release comparisons only. Hash uniqueness is tested before counting.
+
+The per-night graph digest hashes the ordered basename and binary SHA-256 pairs for the tracklets, path members, links, graph edges, orbit links, masking and grouping logs, link summary, orbit provenance, archived candidate summary and contemporaneous 1.5 arcsec known mask. A missing optional input contributes the literal `absent`. The mask digest uses the sorted masked filenames followed by their binary SHA-256 values. Compressed files regenerated in scratch can differ in timestamps and paths. The L1/L2 fingerprint uses ordered basenames, byte sizes and nanosecond mtimes for the exact images and catalogs consumed. It is a metadata fingerprint. It does not certify the bytes of every full-frame image. Release hashes cover every public file apart from the manifest itself.
