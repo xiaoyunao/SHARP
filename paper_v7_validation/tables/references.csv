@@ -1,0 +1,19 @@
+source,number,url,queried,result,sha256,bytes,rows,alias
+lcdb,92554,https://www.minorplanet.info/datazips/LCLIST_PUB_CURRENT.zip,2026-12-24,unverified ConnectionError,,,,
+lcdb,197072,https://www.minorplanet.info/datazips/LCLIST_PUB_CURRENT.zip,2026-12-24,unverified ConnectionError,,,,
+public,92554,https://www.minorplanet.info/datazips/LCLIST_PUB_2023OCT.zip,2026-12-24,unverified ReadTimeout,,,,
+public,197072,https://www.minorplanet.info/datazips/LCLIST_PUB_2023OCT.zip,2026-12-24,unverified ReadTimeout,,,,
+damit,92554,https://damit.cuni.cz/projects/damit/exports/table/asteroids,2026-12-24,no period row,f7a189020047aae8ae85eb7dfa14dd84c68a5a2dec38a4f79e282b44fd240746,1369973.0,23795.0,
+damit,197072,https://damit.cuni.cz/projects/damit/exports/table/asteroids,2026-12-24,no period row,f7a189020047aae8ae85eb7dfa14dd84c68a5a2dec38a4f79e282b44fd240746,1369973.0,23795.0,
+TESS,92554,https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J%2FA%2BA%2F693%2FA66&-out.max=unlimited,2026-12-24,unverified ConnectionError,,,,
+TESS,197072,https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J%2FA%2BA%2F693%2FA66&-out.max=unlimited,2026-12-24,unverified ConnectionError,,,,
+ZTF_TESS,92554,https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J%2FAJ%2F168%2F181&-out.max=unlimited,2026-12-24,no period row,99ef212727f5521b284ef51dfddda140c859ae7e6f5f765f4fb80a0be4256e79,106566.0,1625.0,
+ZTF_TESS,197072,https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J%2FAJ%2F168%2F181&-out.max=unlimited,2026-12-24,no period row,99ef212727f5521b284ef51dfddda140c859ae7e6f5f765f4fb80a0be4256e79,106566.0,1625.0,
+spin_results,92554,https://zenodo.org/records/22812438/files/spin_results?download=1,2026-12-24,no period row,160c1f8c69d54e94255ac4439634294f9f8d0421c0a34413f1a9827b4254ba02,8588106.0,35341.0,
+spin_results,197072,https://zenodo.org/records/22812438/files/spin_results?download=1,2026-12-24,no period row,160c1f8c69d54e94255ac4439634294f9f8d0421c0a34413f1a9827b4254ba02,8588106.0,35341.0,
+spin_results_partial,92554,https://zenodo.org/records/22812438/files/spin_results_partial?download=1,2026-12-24,no period row,8239fe3fd241bb8d9747224784926f0892e4806f14852ec013192f14f73db465,2293191.0,9436.0,
+spin_results_partial,197072,https://zenodo.org/records/22812438/files/spin_results_partial?download=1,2026-12-24,no period row,8239fe3fd241bb8d9747224784926f0892e4806f14852ec013192f14f73db465,2293191.0,9436.0,
+MP3C92554,92554,https://mp3c.oca.eu/bodies/2000%20OK38/,2026-12-24,unverified ConnectTimeout,,,,
+SBDB92554,92554,https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=92554&phys-par=true&alt-des=true,2026-12-24,no period row,5f5706b6dd8afcfee7d1f9174cca45bb2cf2c5b7b694821e3015520aac3b4477,2220.0,,"[{'pri': '2000 OK38'}, {'des': '1991 DR1'}]"
+MP3C197072,197072,https://mp3c.oca.eu/bodies/2003%20UJ167/,2026-12-24,unverified ConnectTimeout,,,,
+SBDB197072,197072,https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=197072&phys-par=true&alt-des=true,2026-12-24,no period row,ea3a38727922147c840d39f0ce8e80a8ac58c086b2716c3babd0dbc029a17769,2224.0,,"[{'pri': '2003 UJ167'}, {'des': '2000 AY194'}]"

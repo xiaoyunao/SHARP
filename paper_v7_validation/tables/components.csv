@@ -1,0 +1,9 @@
+sample,unit,threshold,nodes,edges,components,largest,nullity
+all,exposure,1,34362,69600,1420,30375,1420
+all,exposure,8,7948,6387,2161,620,2161
+all,field,1,1438,8023,1,1438,1
+all,field,8,1434,4900,55,1297,55
+field,exposure,1,19359,16615,4401,261,4401
+field,exposure,8,1943,1432,651,96,651
+field,field,1,1436,4781,1,1436,1
+field,field,8,1275,2155,107,607,107

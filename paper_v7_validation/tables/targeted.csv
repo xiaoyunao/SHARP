@@ -1,0 +1,3 @@
+number,source,url,result,queried,sha256
+92554,Vavilov 2025,https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J/A%2BA/693/A66&-out.max=100&MPC=92554,no row,2026-12-24,e48adaccc2afb0433ac85795ac85f84aecdc11e0d56c922b40ebff0f23545b2f
+197072,Vavilov 2025,https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J/A%2BA/693/A66&-out.max=100&MPC=197072,no row,2026-12-24,36626e393e3f3ddb2167d1b55d74f5eba2cad7b64b72e42a0ac22b0139ae6b4a

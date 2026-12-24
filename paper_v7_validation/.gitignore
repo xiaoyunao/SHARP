@@ -1,0 +1,7 @@
+private/
+extra/
+base
+annual
+v4
+*.log
+__pycache__/

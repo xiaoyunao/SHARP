@@ -1,0 +1,42 @@
+# What a 30 s SHARP exposure reaches
+
+**Use W₅ ≈ 18.91 mag on the corrected scale, or 18.94 mag on native L2, for a typical supported 30 s exposure.** This is a stratified first-year estimate conditional on measurable sky and PSF support. It is not an all-location completeness limit. The blind extractor matched 51.2% at the predicted five-sigma flux and 0.04% at zero. The catalog S/N ≈ 5 locus for detected asteroids (W ≈ 19.21) describes a different selection.
+
+[Recovery diagnostics](figures/depth.pdf) · [Frame ledger](tables/depth_frames.csv) · [Summary and intervals](tables/limits.csv) · [Channel coverage](tables/channels.csv.gz)
+
+![Sky bias, forced signal to noise, detection probability and depth](figures/depth.png)
+
+## Which measurements support that number?
+
+One random image from each temporal quarter of each physical night gives [670 visits on 168 nights](tables/design.csv). A two-exposure night contributes both. Each visit represents its stratum size. A uniform random 512 × 512 subimage samples each readout. The default frame value is a median of equal-area channel estimates with ≥30 valid blanks per channel, an injection PSF and at least 12 supported channels. There are 620 qualifying visits on 167 nights with 49,666 exposures represented by the retained strata. Twenty-nine visits have 1–11 channels and 21 have none. No nominal depths were inserted. Visits with few stars, artifacts or strong crowding are particularly vulnerable to exclusion. Processing the same full-frame archive for all 53,398 exposures would involve about 35 times the I/O of the 1,520-image mixed selection. Only the probability sample determines depth.
+
+| Scale and weighting | 16th | 25th | Median | 75th | 84th | 95% interval on median |
+|---|---:|---:|---:|---:|---:|---:|
+| Native, exposure | 18.23 | 18.44 | 18.94 | 19.18 | 19.24 | 18.82–19.03 |
+| Corrected, exposure | 18.21 | 18.42 | 18.91 | 19.16 | 19.23 | 18.79–19.02 |
+| Native, night | 18.08 | 18.33 | 18.84 | 19.15 | 19.23 | 18.67–18.95 |
+| Corrected, night | 18.06 | 18.32 | 18.81 | 19.13 | 19.20 | 18.66–18.93 |
+
+Within-night native scatter has a median of 0.22 mag. Night medians have a 0.50 mag central half-width. The first quarter alone gives 18.93, the first two 18.95. Accepting any supported channel gives 18.93 and requiring all 16 gives 18.86 (491 visits over 153 nights). Weighting channels by accepted positions gives 18.94. The 18-pixel PSF conversion instead gives 18.95. [Pooled channel quantiles](tables/area.csv) preserve spatial variation. Intervals use 800 night resamples, visit multipliers and a draw from 100 night-block crossing estimates. With one draw per time stratum this approximates within-night sampling uncertainty. The intervals omit missing-area selection and absolute W systematics.
+
+## Why were old blank sums negative?
+
+The [old frame IDs](tables/old_depth.csv) reproduce the 810,323 apertures, 168 images, exposure-weighted 18.8654 (18.2922–19.1450) and equal-night 18.7433. Signed blank medians were negative in 167 images. Their median and 5th percentile, relative to the five-sigma signal, were −2.12% and −11.14%. The previous algebraic additions gave 37 frames below −5% bias. Adding flux to the same blank sums could not check source recovery. On June 11 the old frame had 201 blanks across three channels. Three of the four new samples have all 16, with native depths of 18.67, 19.07 and 19.07. The fourth has three and was excluded.
+
+The [paired mask experiment](tables/bias.csv) used the original 168 images plus the 670 design images, with two shared IDs. It compares **the same core coordinates** for the different sky estimators. With the L2 mask (8 pixels, 50 near bright objects), the thinned 10–30 pixel clipped-mean annulus gave −2.16% and an independent Gaia-masked annulus mean gave −0.05%. The original mean still gave −1.68% without a source cut and −2.58% with an independent Gaia core mask. Doubling the L2 exclusion radius reduced valid positions from 5.44 to 4.69 million while leaving −2.20% bias. On Gaia-clean cores adding the same-image veto changed −2.58% to −2.64%. Thus the measured deficit mostly follows the annulus estimator. Positive source wings and neighboring light in the annulus raise the subtracted sky. Same-image censoring adds a smaller contribution. Uncatalogued neighbors, local gradients and correlated backgrounds remain possible.
+
+The frozen estimator uses Gaia G < 20.8 propagated to the image epoch, core separations >10 pixels (>50 for G < 15), 6-pixel annulus masks and the remaining sky median. Median bias becomes −0.53%, with a −4.04% fifth percentile. The upper/lower wing ratio is 1.013. SEP mesh subtraction alone gave −2.44%. [Signed summaries](tables/blank.csv.gz) include sky estimates and both tails. The independent mask does not guarantee empty sky. Shifts in estimator, mask, temporal sampling, support and empirical crossing all enter the +0.07 mag change from the old native median.
+
+## Image-level validation
+
+[Image experiment](imagecheck.py) · [Aggregation](depthstats.py) · [Paired response](tables/paired_recovery.csv) · [Recovery](tables/recovery.csv) · [Strata](tables/recovery_strata.csv) · [Per-frame bias](tables/flux_bias.csv)
+
+The subimages retain the recorded sky and read noise. Invalid FLG pixels are excluded. Independently assigned empirical PSF stamps are shifted to their measured centers, normalized in radius 9, median stacked using nearby channels, clipped nonnegative within radius 10 and normalized again after each random shift. Every fourth source is held back for growth checks. The median injected and comparison-star ratios inside radius 4 are 0.859 and 0.859. These compare a fractional aperture with a discrete stellar growth diagnostic. The broader 30-pixel response, local sky and PSF truncation remain systematic uncertainties. Sources are spaced on a jittered 53-pixel grid, with a random level per location. Only source counts receive a new Poisson draw. No flat or variance correction was applied twice.
+
+For local blank half-width s in ADU, aperture signal F in ADU, gain g in electrons/ADU and fractional pixel weights w, the source variance is Fη/g with η = Σ(w² PSF)/Σ(w PSF). The median η was 0.984. Solve F² = 25(s² + Fη/g). The stellar map adds a magnitude to W = CCDZP + APER08 − 2.5 log₁₀ F. Scaling flux, scatter and errors together leaves forced S/N unchanged. Blind detection likewise precedes this catalog correction. The paired comparison uses exactly the same injected pixels for both scales.
+
+Across 444,011 usable placements including zero controls, forced photometry retained signed fluxes irrespective of detection. At nominal input, 56,070 placements gave S/N 4.905, standardized width 1.015 and signed median bias −0.50% of the five-sigma signal. The statistic is median recovered flux divided by central scatter after normalization by local blank width. It includes sky noise instead of differencing before/after images. Linear interpolation over offsets −1, −0.5, −0.25, 0, +0.25, +0.5 and +1 mag places the five-sigma crossing at −0.0196 mag (95% interval −0.0266 to −0.0104). This pooled correction is shared across frames. Spatial and condition differences in the crossing are diagnostics. Scaling a single exposure by the survey median cannot reproduce local completeness.
+
+Source Extractor used the historical convolution kernel, five pixels at 1.5σ, 150-pixel background mesh, 3-mesh filtering, LOCAL background thickness 20 and 2-pixel matching. The original varying MAP_WEIGHT planes were unavailable. We used binary valid-pixel weights, so exact historic formal blind errors, deblending and full-image background cannot be certified. The standardized widths above test the forced noise prediction. The injection recovery is an independent check of forced point-source sensitivity on image copies. A claim about exact survey detection efficiency would need full images and the original weight planes.
+
+At the nominal level, the 95% interval on S/N is 4.866–4.953. The absolute error of an individual measurement has median 13.82% of the nominal five-sigma signal, whereas the median absolute frame bias is 2.15%. Matched-only fluxes are high by 5.94% at this level. Readout-specific crossings range from −0.035 to −0.007 mag and the area-pooled medians are 18.93 native and 18.90 corrected. The historical 18.7433 night-weighted quantile uses the left inverse CDF. Averaging the two middle values instead gives 18.7555.
