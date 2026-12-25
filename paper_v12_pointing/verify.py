@@ -44,6 +44,8 @@ def check():
         and add(c, "candidate") == 9897
     )
     assert sum(r["origin"] == "archive" for r in c) == 166
+    assert (add(c, "all_R"), add(c, "nested_R")) == (4572, 2897)
+    assert (add(c, "all_N"), add(c, "nested_N")) == (119655, 6615)
     assert add(c, "unique_points") == 436772 and add(c, "profile_frames") == 41370
     assert not add(c, "pair_group_mismatch") and not add(c, "mask_disagreement")
     assert all(N(r, "native") == N(r, "unique") + N(r, "ineligible_frame") for r in c)
@@ -86,6 +88,11 @@ def check():
         assert all(add(z, k) == N(t, k) for k in cells + ["parent", "automatic"])
         for q in z:
             p = next(r for r in c if r["night"] == q["night"])
+            prefix = "all_" if sub == "all_eligible" else "nested_"
+            for code in "RNX":
+                assert N(p, prefix + code) == sum(
+                    N(q, code + "_" + x) for x in ["reject", "pass", "unknown"]
+                )
             assert N(q, "parent") == N(
                 p, "unique" if label.startswith("all_") else "candidate"
             )
