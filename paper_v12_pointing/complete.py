@@ -10,6 +10,8 @@ from profiles import both, path, base
 def targets(links):
     d = defaultdict(set)
     for x in links:
+        if not x["candidate"]:
+            continue
         for f, i in x["seq"]:
             d[f].add(i)
     return d
@@ -36,7 +38,7 @@ def finish(j):
 if __name__ == "__main__":
     jobs = prepare()
     print(len(jobs), sum(len(j[2]) for j in jobs))
-    assert sum(len(j[2]) for j in jobs) == 436772
+    assert sum(len(j[2]) for j in jobs) == 29509
     if "replay" in sys.argv:
         jobs = [j for j in jobs if j[0] == "20260414"]
     print(len(jobs), "to verify")

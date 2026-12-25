@@ -25,13 +25,19 @@ station_job 14 22 geometry.py
 station_job 2 6 precheck.py
 station_job 1 4 test_census.py
 station_job 2 6 profiles.py test
+station_job 1 4 population.py
+export STREAM_IMG=1
+station_job 1 4 candidates.py build
+station_job 7 17 candidates.py 7 0 1
 station_job 4 10 complete.py
 station_job 2 8 census.py
 python verify.py release
 ```
 
-The actual run overlapped graph checks and exposure work. To do this on station, use a shared private work directory. After inventory and the two profile regression frames, run `profiles.py 32 -1 1` with 55 GiB on the 2025 mirror node, and `profiles.py 5 0 3`, `profiles.py 5 1 3`, `profiles.py 4 2 3` on three separately allocated nodes with 12, 12 and 10 GiB ceilings. For 2025 the optional `MIRROR` points at the calibrated mirror root. Both file lengths must agree with the primary archive. The regression, test and tally paths always use the pinned code. On a single node omit `MIRROR` and use the sequential commands. The NFS image transfer dominates runtime.
+The graph and image calculations overlapped. Early frame caches contain some noncandidate detections. The final job list is built from the 9,897 historical unidentified paths alone. Only their 29,509 unique detection keys can be read by the tally. All tests on the same frame use identical stellar selections regardless of which other targets on that frame were measured.
 
-An early exposure job may measure a superset of detections because frame caching starts from all native paths. Only the 436,772 admitted keys are read at the final join. After graph validation, `complete.py replay` adds the scratch night. `complete.py` checks or finishes any missing frame in the final population. If using multiple directories, consolidate the frame checkpoints under `private/votes` before the last two steps. A separate `VOTES` root can also be supplied to the tally. An unexpected read error or unexplained failure code stops publication. The replay command deliberately refuses to reuse a previous output directory.
+For three nodes with a shared, private scratch directory, run the build once. Replace the single worker group with three simultaneous allocations of 7 CPUs and 17 GiB each, running `candidates.py 7 0 3`, `candidates.py 7 1 3` and `candidates.py 7 2 3`. They use disjoint shards. Reverse cases enter the work queue first. Completed measurements are shared across all paths that use a detection. The optional `MIRROR` is the root of the 2025 calibrated copy. The input lengths must match and the first, middle and last 2025 L1 and L2 files tested matched their archive checksums.
+
+Use `complete.py` to check and resume any missing candidate image. With separate station-local and shared caches, set `VOTES` to the shared votes directory and run `station_job 8 18 consolidate.py` in place of the last two jobs. This checks the admitted keys, fills missing votes, runs the tally and verifies the public CSVs. An unexpected read error or unexplained failure code stops publication. The replay command deliberately refuses to reuse a previous output directory.
 
 The portable verifier reads the public CSVs only. A fresh station replay should match all scientific counts. Absolute temporary names, gzip timestamps and filesystem metadata can change the provenance fingerprints.

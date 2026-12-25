@@ -46,17 +46,20 @@ def check():
     assert sum(r["origin"] == "archive" for r in c) == 166
     assert (add(c, "all_R"), add(c, "nested_R")) == (4572, 2897)
     assert (add(c, "all_N"), add(c, "nested_N")) == (119655, 6615)
-    assert add(c, "unique_points") == 436772 and add(c, "profile_frames") == 41370
+    assert add(c, "unique_points") == 436772 and add(c, "profile_frames") == 12697
+    assert (
+        add(c, "candidate_detections") == 29509 and add(c, "candidate_visits") == 30157
+    )
     assert not add(c, "pair_group_mismatch") and not add(c, "mask_disagreement")
     assert all(N(r, "native") == N(r, "unique") + N(r, "ineligible_frame") for r in c)
     assert sum(N(r, "candidate") > 100 for r in c) == 26
     assert statistics.median(N(r, "candidate") for r in c) == 41
     a = {r["scope"]: r for r in rows("overlap_audit")}
     f = {r["scope"]: r for r in rows("four_counts")}
-    assert set(a) == set(f) and len(a) == 6
+    assert set(a) == set(f) and len(a) == 3
     cells = [g + "_" + s for g in "RNX" for s in ("reject", "pass", "unknown")]
     y = rows("nightly")
-    assert len(y) == 336
+    assert len(y) == 168
     for label, t in a.items():
         assert N(t, "parent") == sum(N(t, k) for k in cells)
         assert four(f[label]) == totals(t)
@@ -88,35 +91,28 @@ def check():
         assert all(add(z, k) == N(t, k) for k in cells + ["parent", "automatic"])
         for q in z:
             p = next(r for r in c if r["night"] == q["night"])
-            prefix = "all_" if sub == "all_eligible" else "nested_"
+            prefix = "nested_"
             for code in "RNX":
                 assert N(p, prefix + code) == sum(
                     N(q, code + "_" + x) for x in ["reject", "pass", "unknown"]
                 )
-            assert N(q, "parent") == N(
-                p, "unique" if label.startswith("all_") else "candidate"
-            )
-            assert all(
-                N(q, k)
-                <= N(
-                    next(
-                        r
-                        for r in y
-                        if r["scope"] == "all_eligible" and r["night"] == q["night"]
-                    ),
-                    k,
-                )
-                for k in cells
-            )
+            assert N(q, "parent") == N(p, "candidate") <= N(p, "unique")
+    parent = a["unidentified_before_screening"]
+    assert totals(parent)[0] == 2897 and N(parent, "automatic") == 44
+    assert N(parent, "pointing_evaluable") == 9512
+    assert all(
+        N(parent, k) == N(a["unidentified_before_screening_archived_only"], k)
+        for k in cells
+    )
     for unit in ["catalog_detection", "psf_detection"]:
-        assert add([r for r in rows("reasons") if r["unit"] == unit], "n") == 436772
+        assert add([r for r in rows("reasons") if r["unit"] == unit], "n") == 29509
     manifest = root / "SHA256SUMS"
     if manifest.exists():
         for line in manifest.read_text().splitlines():
             sha, name = line.split("  ", 1)
             assert hashlib.sha256((root / name).read_bytes()).hexdigest() == sha, name
     print(
-        "Verified both parents, nightly sums, joint subsets, unions, profile attempts and released hashes."
+        "Verified pre-screen candidates, nightly sums, joint subsets, unions, profile attempts and released hashes."
     )
 
 

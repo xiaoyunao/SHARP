@@ -173,7 +173,8 @@ def read_night(p, folder_votes):
     catalog = {}
     failures = Counter()
     inputs = hashlib.sha256()
-    need = targets(group["links"])
+    sample = [x for x in group["links"] if x["candidate"]]
+    need = targets(sample)
     for f, ids in sorted(need.items()):
         rec = json.loads((folder_votes / n / (f + ".json")).read_bytes())
         assert set(ids) <= set(rec["ids"])
@@ -192,9 +193,10 @@ def read_night(p, folder_votes):
             failures.update(tally(v))
     cov["l1_l2_stat_sha256"] = inputs.hexdigest()
     cov["profile_frames"] = len(need)
-    assert len(catalog) == cov["unique_points"]
+    cov["candidate_detections"] = len(catalog)
+    cov["candidate_visits"] = sum(len(x["seq"]) for x in sample)
     result = []
-    for x in group["links"]:
+    for x in sample:
         pts = x["seq"]
         assert (
             canonical(n, cov["night"], pts) == x["hash"]
@@ -240,19 +242,17 @@ def read_night(p, folder_votes):
                 **r
             )
         )
-    assert len(result) == cov["unique"] == len(geom["votes"])
+    assert len(result) == cov["candidate"] and cov["unique"] == len(geom["votes"])
     assert sum(x["candidate"] for x in result) == cov["candidate"]
     return cov, result, failures
 
 
 def scopes(df):
-    for name, q in [
-        ("all_eligible", df),
-        ("unidentified_before_screening", df[df.candidate]),
-    ]:
-        yield name, q
-        yield name + "_joint", q[(q.test != "X") & (q.decision != "unknown")]
-        yield name + "_archived_only", q[q.origin == "archive"]
+    assert df.candidate.all()
+    label = "unidentified_before_screening"
+    yield label, df
+    yield label + "_joint", df[(df.test != "X") & (df.decision != "unknown")]
+    yield label + "_archived_only", df[df.origin == "archive"]
 
 
 def crosscheck(df):
@@ -296,7 +296,7 @@ def main(test):
     df = pd.DataFrame(rows)
     assert df.hash.is_unique and df.member_hash.is_unique
     if not test:
-        assert len(cv) == 168 and len(df) == 129041 and df.candidate.sum() == 9897
+        assert len(cv) == 168 and len(df) == 9897 and df.candidate.all()
         crosscheck(df)
     df.to_parquet(
         "private/links_trial.parquet" if test else "private/links.parquet", index=False
@@ -343,7 +343,7 @@ def main(test):
         counts.append(dict(scope=label, **four(a)))
         for kind, value in q.status.value_counts().items():
             reasons.append(dict(scope=label, unit="link", reason=kind, n=value))
-        if label not in ["all_eligible", "unidentified_before_screening"]:
+        if label != "unidentified_before_screening":
             continue
         for c in cv:
             d = q[q.directory == c["directory"]]
@@ -361,7 +361,12 @@ def main(test):
             )
     for (kind, name), k in sorted(issues.items()):
         reasons.append(
-            dict(scope="all_eligible", unit=kind + "_detection", reason=name, n=k)
+            dict(
+                scope="unidentified_before_screening",
+                unit=kind + "_detection",
+                reason=name,
+                n=k,
+            )
         )
     for name, data in [
         ("four_counts", counts),

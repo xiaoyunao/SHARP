@@ -24,7 +24,7 @@ def merge(job):
 
 if __name__ == "__main__":
     jobs = prepare()
-    assert len(jobs) == 41370 and sum(len(x[2]) for x in jobs) == 436772
+    assert len(jobs) == 12697 and sum(len(x[2]) for x in jobs) == 29509
     failed = 0
     with get_context("fork").Pool(
         int(os.environ["SLURM_CPUS_PER_TASK"]), maxtasksperchild=300

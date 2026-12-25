@@ -1,0 +1,9 @@
+scope,links,three_points,member_visits,distinct_detections,distinct_frames,frames_shared_with_unidentified,frames_with_multiple_links,median_links_per_frame,mean_links_per_frame
+all_eligible,129041,108420,437630,436772,41370,12697,37826,8.0,10.5784
+known_member,118680,98325,406081,405880,40746,12178,36866,7.0,9.9662
+orbit_fit_failed,464,464,1392,1390,718,72,323,1.0,1.9387
+unidentified,9897,9631,30157,29509,12697,12697,5881,1,2.3751
+every_member_matched,117678,97516,402681,402505,40664,12170,36752,7.0,9.9026
+partial_member_match,1002,809,3400,3380,3119,1203,224,1,1.0901
+reverse_all,4572,4505,13784,13762,6615,5217,3140,1,2.0837
+reverse_unidentified,2897,2863,8725,8703,4877,4877,2056,1,1.789

@@ -76,6 +76,14 @@ def wrapped(func, table, fit):
         fits=types.SimpleNamespace(open=opened),
         fit_stamp=fit,
     )
+    if os.getenv("STREAM_IMG"):
+        from pixels import Rows, stream_image
+
+        ns.update(
+            fits=types.SimpleNamespace(open=stream_image),
+            science_hdu=lambda h: h if isinstance(h, Rows) else u.science_hdu(h),
+            image_pixels=lambda h: h if isinstance(h, Rows) else u.image_pixels(h),
+        )
     return types.FunctionType(func.__code__, ns)
 
 
