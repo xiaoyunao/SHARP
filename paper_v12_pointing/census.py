@@ -7,17 +7,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from graph import canonical, legacy, pernight, folder, REPLAY
-from complete import targets
+from complete import targets, admitted
 from heliolincrr.unknown_morphology import majority
 
-G = "RNX"
-M = ("reject", "pass", "unknown")
-CELLS = [g + "_" + m for g, m in product(G, M)]
+SCOPE = "unidentified_before_screening"
 HEAD = [
     "A_reverse",
     "B_reverse_profile_reject",
     "C_reverse_profile_pass",
-    "D_no_reverse_profile_reject",
+    "U_reverse_unresolved",
 ]
 
 
@@ -52,60 +50,42 @@ def votes(v):
     )
 
 
-def tabulate(d):
-    tab = Counter(zip(d.test, d.decision))
-    t = {g + "_" + m: tab[g, m] for g, m in product(G, M)}
-    assert sum(t.values()) == len(d)
-    return t
-
-
-def four(t):
-    A = sum(t["R_" + m] for m in M)
-    return dict(zip(HEAD, [A, t["R_reject"], t["R_pass"], t["N_reject"]]))
+def abc(d):
+    assert d.test.eq("R").all()
+    c, p = d["shape"].eq("abnormal"), d.psf.eq("abnormal")
+    reject = d.decision.eq("reject")
+    ok = d.decision.eq("pass")
+    unknown = d.decision.eq("unknown")
+    assert ((c | p) == reject).all()
+    assert ((d["shape"].eq("normal") & d.psf.eq("normal")) == ok).all()
+    assert len(d) == reject.sum() + ok.sum() + unknown.sum()
+    return dict(zip(HEAD, map(int, [len(d), reject.sum(), ok.sum(), unknown.sum()])))
 
 
 def details(d, scope):
-    t = tabulate(d)
-    n = len(d)
-    r = d.test.eq("R")
-    screen = d.decision.eq("reject")
-    known = d.test.ne("X")
-    ok = d.decision.ne("unknown")
-    assert int(r.sum()) == t["R_reject"] + t["R_pass"] + t["R_unknown"]
-    assert int((r & screen).sum()) == t["R_reject"]
-    assert int((r & d.decision.eq("pass")).sum()) == t["R_pass"]
-    assert int((d.test.eq("N") & screen).sum()) == t["N_reject"]
-    row = dict(
-        scope=scope,
-        parent=n,
-        **t,
-        reverse_unresolved=t["R_unknown"],
-        pointing_evaluable=int(known.sum()),
-        profile_determinate=int(ok.sum()),
-        joint=int((known & ok).sum()),
-        shape_determinate=int(d["shape"].ne("review").sum()),
-        psf_determinate=int(d.psf.ne("review").sum()),
-        automatic=int(d.automatic.sum()),
-        automatic_pass=int((d.automatic & d.decision.eq("pass")).sum()),
-        any_flag=int((d.flagged_epochs > 0).sum()),
-        profile_rejects=int(screen.sum()),
-        shared_check=sum(t.values()) - n
-    )
-    for code in G:
-        s = d.test.eq(code)
-        c = s & d["shape"].eq("abnormal")
-        p = s & d.psf.eq("abnormal")
-        z = [int(x.sum()) for x in [c & ~p, p & ~c, c & p]]
-        assert sum(z) == t[code + "_reject"]
-        row.update(
-            {
-                code + "_" + key: value
-                for key, value in zip(["shape_only", "psf_only", "both"], z)
-            }
+    c, p = d["shape"].eq("abnormal"), d.psf.eq("abnormal")
+    result = dict(scope=scope, **abc(d))
+    for key, mask in [
+        ("shape_only", c & ~p),
+        ("psf_only", p & ~c),
+        ("both", c & p),
+        ("any_flag", d.flagged_epochs > 0),
+        ("quality_only", d.quality_only),
+        ("quality_dependent", d.quality_dependent),
+        ("shape_inconclusive", d["shape"] == "review"),
+        ("psf_inconclusive", d.psf == "review"),
+        ("automatic", d.automatic),
+        ("automatic_pass", d.automatic & (d.decision == "pass")),
+        ("automatic_reject", d.automatic & (d.decision == "reject")),
+        ("automatic_unresolved", d.automatic & (d.decision == "unknown")),
+    ]:
+        result[key] = int(mask.sum())
+    assert sum(result[k] for k in ["shape_only", "psf_only", "both"]) == result[HEAD[1]]
+    for a, b in product(["normal", "abnormal", "review"], repeat=2):
+        result["shape_" + a + "_psf_" + b] = int(
+            ((d["shape"] == a) & (d.psf == b)).sum()
         )
-        row[code + "_quality_only"] = int((s & d.quality_only).sum())
-        row[code + "_quality_dependent"] = int((s & d.quality_dependent).sum())
-    return row
+    return result
 
 
 def tally(vote):
@@ -173,7 +153,11 @@ def read_night(p, folder_votes):
     catalog = {}
     failures = Counter()
     inputs = hashlib.sha256()
-    sample = [x for x in group["links"] if x["candidate"]]
+    sample = admitted(group, geom)
+    assert len(sample) == a.get("possible", 0) + a.get("likely", 0) - sum(
+        not x["candidate"] and geom["votes"][x["hash"]]["test"] == "R"
+        for x in group["links"]
+    )
     need = targets(sample)
     for f, ids in sorted(need.items()):
         rec = json.loads((folder_votes / n / (f + ".json")).read_bytes())
@@ -193,8 +177,8 @@ def read_night(p, folder_votes):
             failures.update(tally(v))
     cov["l1_l2_stat_sha256"] = inputs.hexdigest()
     cov["profile_frames"] = len(need)
-    cov["candidate_detections"] = len(catalog)
-    cov["candidate_visits"] = sum(len(x["seq"]) for x in sample)
+    cov["reverse_detections"] = len(catalog)
+    cov["reverse_visits"] = sum(len(x["seq"]) for x in sample)
     result = []
     for x in sample:
         pts = x["seq"]
@@ -242,17 +226,9 @@ def read_night(p, folder_votes):
                 **r
             )
         )
-    assert len(result) == cov["candidate"] and cov["unique"] == len(geom["votes"])
-    assert sum(x["candidate"] for x in result) == cov["candidate"]
+    assert len(result) == len(sample) and cov["unique"] == len(geom["votes"])
+    assert all(x["candidate"] and x["test"] == "R" for x in result)
     return cov, result, failures
-
-
-def scopes(df):
-    assert df.candidate.all()
-    label = "unidentified_before_screening"
-    yield label, df
-    yield label + "_joint", df[(df.test != "X") & (df.decision != "unknown")]
-    yield label + "_archived_only", df[df.origin == "archive"]
 
 
 def crosscheck(df):
@@ -296,8 +272,8 @@ def main(test):
     df = pd.DataFrame(rows)
     assert df.hash.is_unique and df.member_hash.is_unique
     if not test:
-        assert len(cv) == 168 and len(df) == 9897 and df.candidate.all()
-        crosscheck(df)
+        assert len(cv) == 168 and len(df) == 2897 and df.candidate.all()
+        assert df.automatic.sum() == 44
     df.to_parquet(
         "private/links_trial.parquet" if test else "private/links.parquet", index=False
     )
@@ -333,49 +309,40 @@ def main(test):
         coverage.outside_only + coverage.mixed_eligibility == coverage.ineligible_frame
     ).all()
     coverage.to_csv(out / "coverage.csv", index=False)
-    cells = []
-    counts = []
     nights = []
-    reasons = []
-    for label, q in scopes(df):
-        a = details(q, label)
-        cells.append(a)
-        counts.append(dict(scope=label, **four(a)))
-        for kind, value in q.status.value_counts().items():
-            reasons.append(dict(scope=label, unit="link", reason=kind, n=value))
-        if label != "unidentified_before_screening":
-            continue
-        for c in cv:
-            d = q[q.directory == c["directory"]]
-            t = tabulate(d)
-            nights.append(
-                dict(
-                    scope=label,
-                    night=c["night"],
-                    origin=c["origin"],
-                    parent=len(d),
-                    **t,
-                    **four(t),
-                    automatic=int(d.automatic.sum())
-                )
-            )
-    for (kind, name), k in sorted(issues.items()):
-        reasons.append(
+    for c in cv:
+        d = df[df.directory == c["directory"]]
+        nights.append(
             dict(
-                scope="unidentified_before_screening",
-                unit=kind + "_detection",
-                reason=name,
-                n=k,
+                night=c["night"],
+                directory=c["directory"],
+                origin=c["origin"],
+                candidates=c["candidate"],
+                **abc(d),
+                automatic=int(d.automatic.sum())
             )
         )
+    primary = abc(df)
+    assert sum(c["nested_R"] for c in coverage.to_dict("records")) == len(df)
+    assert all(sum(n[k] for n in nights) == primary[k] for k in HEAD)
+    counts = [dict(scope=SCOPE, candidates=sum(c["candidate"] for c in cv), **primary)]
+    audit = [
+        details(df, SCOPE),
+        details(df[df.decision != "unknown"], "reverse_with_determinate_profile"),
+    ]
+    reasons = [
+        dict(unit=kind + "_detection", reason=name, n=k)
+        for (kind, name), k in sorted(issues.items())
+    ]
     for name, data in [
-        ("four_counts", counts),
-        ("overlap_audit", cells),
+        ("abc_counts", counts),
+        ("overlap_audit", audit),
         ("nightly", nights),
         ("reasons", reasons),
     ]:
         pd.DataFrame(data).to_csv(out / (name + ".csv"), index=False)
-    print(pd.DataFrame(counts).to_string(index=False))
+    print(counts, flush=True)
+    print(audit[0], flush=True)
 
 
 if __name__ == "__main__":

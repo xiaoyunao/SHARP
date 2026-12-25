@@ -175,18 +175,4 @@ if __name__ == "__main__":
             print(j, time.time())
             both(j, True)
         sys.exit()
-    workers = int(sys.argv[1])
-    part, parts = map(int, sys.argv[2:4])
-    # The manifest stays fixed across retries. Shard before filtering checkpoints.
-    jobs = [j for j in jobs if j[0].startswith("2025") == (part == -1)]
-    if part >= 0:
-        jobs = jobs[part::parts]
-    jobs = [j for j in jobs if not path(j).exists()]
-    print("start", len(jobs), workers)
-    start = time.time()
-    count = 0
-    with get_context("fork").Pool(workers, maxtasksperchild=100) as pool:
-        for i, n in enumerate(pool.imap_unordered(both, jobs), 1):
-            count += n
-            if i % 50 == 0 or i == len(jobs):
-                print("done", i, count, round(time.time() - start, 1))
+    raise SystemExit("Use candidates.py to measure the reverse sample.")

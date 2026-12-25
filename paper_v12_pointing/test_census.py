@@ -2,7 +2,7 @@
 
 import unittest
 import numpy as np, pandas as pd
-from census import votes, details, four
+from census import votes, details, abc
 from graph import canonical, legacy
 from geometry import verify, raw
 from heliolincrr.unknown_morphology import majority
@@ -43,7 +43,7 @@ class Rules(unittest.TestCase):
 
     def test_counts(self):
         samples = []
-        for code in "RNX":
+        for code in "R":
             for s, p in [
                 (True, False),
                 (True, True),
@@ -55,8 +55,8 @@ class Rules(unittest.TestCase):
                     dict(test=code, automatic=False, **votes([vote(s, p)] * 3))
                 )
         row = details(pd.DataFrame(samples), "test")
-        self.assertEqual(list(four(row).values()), [5, 3, 1, 3])
-        self.assertEqual((row["R_unknown"], row["X_reject"], row["joint"]), (1, 3, 8))
+        self.assertEqual(list(abc(pd.DataFrame(samples)).values()), [5, 3, 1, 1])
+        self.assertEqual((row["shape_only"], row["psf_only"], row["both"]), (1, 1, 1))
 
     def test_geometry(self):
         # A shift of five pixels is measurable. No extra epochs means no automatic cut.

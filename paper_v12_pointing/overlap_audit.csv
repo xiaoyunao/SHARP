@@ -1,0 +1,3 @@
+scope,A_reverse,B_reverse_profile_reject,C_reverse_profile_pass,U_reverse_unresolved,shape_only,psf_only,both,any_flag,quality_only,quality_dependent,shape_inconclusive,psf_inconclusive,automatic,automatic_pass,automatic_reject,automatic_unresolved,shape_normal_psf_normal,shape_normal_psf_abnormal,shape_normal_psf_review,shape_abnormal_psf_normal,shape_abnormal_psf_abnormal,shape_abnormal_psf_review,shape_review_psf_normal,shape_review_psf_abnormal,shape_review_psf_review
+unidentified_before_screening,2897,2070,564,263,373,203,1494,40,10,14,162,386,44,10,27,7,564,200,104,239,1494,134,11,3,148
+reverse_with_determinate_profile,2634,2070,564,0,373,203,1494,38,10,14,3,134,37,10,27,0,564,200,0,239,1494,134,0,3,0

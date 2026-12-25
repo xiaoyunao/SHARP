@@ -1,0 +1,11 @@
+unit,reason,n
+catalog_detection,anomaly,5521
+catalog_detection,normal,2695
+catalog_detection,quality_flag,61
+catalog_detection,too_few_local_stars,426
+psf_detection,anomaly,4952
+psf_detection,failed_or_at_bound,277
+psf_detection,invalid_training_flux,7
+psf_detection,normal,2601
+psf_detection,quality_flag,61
+psf_detection,too_few_psf_stars,805

@@ -28,16 +28,17 @@ station_job 2 6 profiles.py test
 station_job 1 4 population.py
 export STREAM_IMG=1
 station_job 1 4 candidates.py build
-station_job 7 17 candidates.py 7 0 1
+station_job 6 15 candidates.py 6 0 1
 station_job 4 10 complete.py
 station_job 2 8 census.py
+station_job 2 6 independent.py
 python verify.py release
 ```
 
-The graph and image calculations overlapped. Early frame caches contain some noncandidate detections. The final job list is built from the 9,897 historical unidentified paths alone. Only their 29,509 unique detection keys can be read by the tally. All tests on the same frame use identical stellar selections regardless of which other targets on that frame were measured.
+The graph and image calculations overlapped. Early frame caches contain some noncandidate detections. The final job list consists of the 2,897 reverse positives among 9,897 unidentified paths. The final join reads only the 8,703 unique original detections belonging to these positives. All tests on the same frame use identical stellar selections regardless of which other targets on that frame were measured.
 
-For three nodes with a shared, private scratch directory, run the build once. Replace the single worker group with three simultaneous allocations of 7 CPUs and 17 GiB each, running `candidates.py 7 0 3`, `candidates.py 7 1 3` and `candidates.py 7 2 3`. They use disjoint shards. Reverse cases enter the work queue first. Completed measurements are shared across all paths that use a detection. The optional `MIRROR` is the root of the 2025 calibrated copy. The input lengths must match and the first, middle and last 2025 L1 and L2 files tested matched their archive checksums.
+For three nodes with a shared, private scratch directory, run the build once. Replace the single worker group with three simultaneous allocations of 6 CPUs and 15 GiB each, running `candidates.py 6 0 3`, `candidates.py 6 1 3` and `candidates.py 6 2 3`. They use disjoint shards. The frame queue contains no negative or unavailable cases. Completed measurements are shared across all paths that use a detection. The optional `MIRROR` is the root of the 2025 calibrated copy. The input lengths must match and the first, middle and last 2025 L1 and L2 files tested matched their archive checksums.
 
-Use `complete.py` to check and resume any missing candidate image. With separate station-local and shared caches, set `VOTES` to the shared votes directory and run `station_job 8 18 consolidate.py` in place of the last two jobs. This checks the admitted keys, fills missing votes, runs the tally and verifies the public CSVs. An unexpected read error or unexplained failure code stops publication. The replay command deliberately refuses to reuse a previous output directory.
+Use `complete.py` to check and resume any missing image in the reverse subset. With separate station-local and shared caches, set `VOTES` to the shared votes directory and run `station_job 6 15 consolidate.py` in place of complete.py and census.py. This checks the admitted keys, fills missing votes, runs the tally and verifies the public CSVs. An unexpected read error or unexplained failure code stops publication. The replay command deliberately refuses to reuse a previous output directory.
 
 The portable verifier reads the public CSVs only. A fresh station replay should match all scientific counts. Absolute temporary names, gzip timestamps and filesystem metadata can change the provenance fingerprints.
