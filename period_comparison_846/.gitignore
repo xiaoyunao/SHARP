@@ -1,0 +1,8 @@
+/__pycache__/
+/inputs/
+/cache/
+/blind.csv
+/blind.sha256
+/*.parquet
+/*.log
+/reportlab/
